@@ -1,0 +1,24 @@
+{
+  "name": "anvia-monorepo",
+  "private": true,
+  "scripts": {
+    "dev": "dotenv -e .env -- pnpm -r --parallel dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "db:generate": "pnpm --filter @anvia/db db:generate",
+    "db:migrate": "pnpm --filter @anvia/db db:migrate",
+    "db:deploy": "pnpm --filter @anvia/db db:deploy",
+    "db:push": "pnpm --filter @anvia/db db:push",
+    "db:studio": "pnpm --filter @anvia/db db:studio"
+  },
+  "devDependencies": {
+    "dotenv-cli": "^11.1.0",
+    "oxfmt": "^0.73.0",
+    "oxlint": "^1.88.0"
+  },
+  "packageManager": "pnpm@12.11.2"
+}
