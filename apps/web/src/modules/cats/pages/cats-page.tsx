@@ -3,12 +3,12 @@ import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@anvia/ui/components/button";
-import type { CatInput } from "../modules/cats/cat.schema";
-import type { CatProfile } from "../modules/cats/cat.types";
-import { CatEmptyState } from "../modules/cats/components/cat-empty-state";
-import { CatFormDialog } from "../modules/cats/components/cat-form-dialog";
-import { CatProfileCard } from "../modules/cats/components/cat-profile-card";
-import { CatProfileDetails } from "../modules/cats/components/cat-profile-details";
+import type { CatInput } from "../schemas/cat.schema";
+import type { CatProfile } from "../types/cat.types";
+import { CatEmptyState } from "../components/cat-empty-state";
+import { CatFormDialog } from "../components/cat-form-dialog";
+import { CatProfileCard } from "../components/cat-profile-card";
+import { CatProfileDetails } from "../components/cat-profile-details";
 
 export function CatsPage() {
   const [cats, setCats] = useState<Array<CatProfile>>([]);
@@ -79,10 +79,7 @@ export function CatsPage() {
   return (
     <main className="min-h-[75vh] px-5 py-10 sm:px-8 sm:py-14">
       <div className="mx-auto max-w-5xl">
-        <Link
-          to="/"
-          className="mb-8 inline-flex items-center gap-2 text-xs text-[#737a70]"
-        >
+        <Link to="/" className="mb-8 inline-flex items-center gap-2 text-xs text-[#737a70]">
           <ArrowLeft size={14} /> Kembali ke beranda
         </Link>
         <div className="mb-9 flex flex-wrap items-end justify-between gap-5">

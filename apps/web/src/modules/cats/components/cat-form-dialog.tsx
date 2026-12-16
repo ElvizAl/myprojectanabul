@@ -2,9 +2,9 @@ import { Dialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@anvia/ui/components/button";
-import { CatForm } from "../cat-form";
-import type { CatInput } from "../cat.schema";
-import type { CatProfile } from "../cat.types";
+import { CatForm } from "./cat-form";
+import type { CatInput } from "../schemas/cat.schema";
+import type { CatProfile } from "../types/cat.types";
 
 type Props = {
   cat?: CatProfile;

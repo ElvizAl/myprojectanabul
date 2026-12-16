@@ -7,8 +7,8 @@ import { toast } from "sonner";
 import { Button } from "@anvia/ui/components/button";
 import { Input } from "@anvia/ui/components/input";
 import { Label } from "@anvia/ui/components/label";
-import { loginSchema } from "../modules/auth/auth.schema";
-import type { LoginInput } from "../modules/auth/auth.schema";
+import { loginSchema } from "../schemas/auth.schema";
+import type { LoginInput } from "../schemas/auth.schema";
 
 function handlerLoginUser(_data: LoginInput) {
   toast.info("UI login siap — belum terhubung ke backend.");
@@ -36,11 +36,7 @@ export function LoginPage() {
         Masuk ke akunmu. Ada si kecil yang menunggu untuk dipahami.
       </p>
 
-      <form
-        onSubmit={handleSubmit(handlerLoginUser)}
-        className="space-y-5"
-        noValidate
-      >
+      <form onSubmit={handleSubmit(handlerLoginUser)} className="space-y-5" noValidate>
         <div className="space-y-2">
           <Label htmlFor="email">Email</Label>
           <Input
@@ -55,11 +51,7 @@ export function LoginPage() {
             maxLength={254}
             className="h-12 rounded-lg border-[#dce1d4] bg-white px-4 text-sm focus-visible:border-[#718567] focus-visible:ring-[#718567]/30 md:text-sm"
           />
-          <p
-            id="email-error"
-            aria-live="polite"
-            className="text-xs text-red-700"
-          >
+          <p id="email-error" aria-live="polite" className="text-xs text-red-700">
             {errors.email?.message}
           </p>
         </div>
@@ -86,20 +78,14 @@ export function LoginPage() {
               variant="ghost"
               size="icon"
               className="absolute top-2 right-2 rounded-md text-[#737a70]"
-              aria-label={
-                showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
-              }
+              aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
               aria-pressed={showPassword}
               onClick={() => setShowPassword(!showPassword)}
             >
               {showPassword ? <EyeOff /> : <Eye />}
             </Button>
           </div>
-          <p
-            id="password-error"
-            aria-live="polite"
-            className="text-xs text-red-700"
-          >
+          <p id="password-error" aria-live="polite" className="text-xs text-red-700">
             {errors.password?.message}
           </p>
         </div>

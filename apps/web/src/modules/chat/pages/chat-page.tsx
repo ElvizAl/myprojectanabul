@@ -12,22 +12,17 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-} from "@anvia/ui/components/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@anvia/ui/components/sheet";
 import type {
   ChatConversation,
   ChatInteractionRequest,
   ChatInteractionResponse,
   ChatMessage,
-} from "../chat.types";
-import { ChatComposer } from "./chat-composer";
-import { ChatQuestions } from "./chat-questions";
-import { ChatSidebar } from "./chat-sidebar";
-import { ToolActivity } from "./tool-activity";
+} from "../types/chat.types";
+import { ChatComposer } from "../components/chat-composer";
+import { ChatQuestions } from "../components/chat-questions";
+import { ChatSidebar } from "../components/chat-sidebar";
+import { ToolActivity } from "../components/tool-activity";
 
 const topics = [
   {
@@ -69,8 +64,7 @@ export function ChatPage({
   >({});
   const [selectedCatId, setSelectedCatId] = useState(cats[0]?.id ?? "");
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [pendingInteraction, setPendingInteraction] =
-    useState<ChatInteractionRequest | null>(null);
+  const [pendingInteraction, setPendingInteraction] = useState<ChatInteractionRequest | null>(null);
   const [suggestion, setSuggestion] = useState({ text: "", key: 0 });
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -168,9 +162,7 @@ export function ChatPage({
           className="w-[280px] gap-0 border-[#e3e7de] bg-[#f1f3ed] p-0 text-[#263e32] [&>button]:hidden"
         >
           <SheetTitle className="sr-only">Navigasi AnabulCare</SheetTitle>
-          <SheetDescription className="sr-only">
-            Percakapan dan profil kucing
-          </SheetDescription>
+          <SheetDescription className="sr-only">Percakapan dan profil kucing</SheetDescription>
           <ChatSidebar {...sidebarProps} onClose={() => setMobile(false)} />
         </SheetContent>
       </Sheet>
@@ -204,9 +196,7 @@ export function ChatPage({
                     : "Percakapan lama"
                   : "Ruang cerita"}
               </h1>
-              <p className="mt-0.5 text-[11px] text-[#899181]">
-                Teman memahami si kecil
-              </p>
+              <p className="mt-0.5 text-[11px] text-[#899181]">Teman memahami si kecil</p>
             </div>
           </div>
           <Link
@@ -237,9 +227,7 @@ export function ChatPage({
               <h2 className="text-center font-heading text-[28px] leading-[1.2] font-medium tracking-[-1px] sm:text-[36px]">
                 Cerita kecil,
                 <br />
-                <span className="font-serif text-[#7b8e6e] italic">
-                  perhatian sepenuh hati.
-                </span>
+                <span className="font-serif text-[#7b8e6e] italic">perhatian sepenuh hati.</span>
               </h2>
               <p className="mx-auto mt-3 max-w-md text-center text-[13px] leading-6 text-[#899080]">
                 Pilih kucingmu dan ceritakan apa yang berubah hari ini.
@@ -281,17 +269,13 @@ export function ChatPage({
                       >
                         <span
                           className={`flex size-7 shrink-0 items-center justify-center rounded-xl ${
-                            selectedCatId === cat.id
-                              ? "bg-[#d7e2cb]"
-                              : "bg-[#f0f1e9]"
+                            selectedCatId === cat.id ? "bg-[#d7e2cb]" : "bg-[#f0f1e9]"
                           }`}
                         >
                           <Cat size={18} strokeWidth={1.5} />
                         </span>
                         <span className="truncate">{cat.name}</span>
-                        {selectedCatId === cat.id && (
-                          <Check size={14} className="shrink-0" />
-                        )}
+                        {selectedCatId === cat.id && <Check size={14} className="shrink-0" />}
                       </button>
                     ))}
                   </div>
@@ -321,15 +305,9 @@ export function ChatPage({
                     }
                     className="flex items-center gap-2.5 rounded-xl border border-[#e8ebe1] bg-white px-3 py-3 text-left text-[11px] leading-5 text-[#77836b] hover:border-[#b6c3aa] hover:bg-[#f7f9f1] disabled:opacity-45"
                   >
-                    <topic.icon
-                      size={15}
-                      className={`shrink-0 ${topic.color}`}
-                    />
+                    <topic.icon size={15} className={`shrink-0 ${topic.color}`} />
                     <span>{topic.title}</span>
-                    <ArrowUpRight
-                      size={12}
-                      className="ml-auto shrink-0 opacity-50"
-                    />
+                    <ArrowUpRight size={12} className="ml-auto shrink-0 opacity-50" />
                   </button>
                 ))}
               </div>
@@ -340,9 +318,7 @@ export function ChatPage({
                 <div className="flex min-w-0 items-center gap-2 text-xs text-[#89917f]">
                   <PawPrint size={14} />
                   <span className="truncate">
-                    {selectedCat
-                      ? `Bersama ${selectedCat.name}`
-                      : "Riwayat percakapan"}
+                    {selectedCat ? `Bersama ${selectedCat.name}` : "Riwayat percakapan"}
                   </span>
                 </div>
                 <button
@@ -354,8 +330,8 @@ export function ChatPage({
               </div>
               {!selectedCat && (
                 <p className="mb-6 rounded-xl bg-[#f7f0e5] px-4 py-3 text-xs leading-6 text-[#9a805b]">
-                  Profil kucing tidak tersedia. Riwayat ini tetap bisa dibaca;
-                  mulai chat baru untuk melanjutkan.
+                  Profil kucing tidak tersedia. Riwayat ini tetap bisa dibaca; mulai chat baru untuk
+                  melanjutkan.
                 </p>
               )}
               {activeMessages.map((message) => (
@@ -370,13 +346,8 @@ export function ChatPage({
                         <PawPrint size={17} />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="mb-2 text-[11px] font-medium text-[#8a9580]">
-                          AnabulCare
-                        </p>
-                        <ToolActivity
-                          parts={message.parts}
-                          waiting={Boolean(pendingInteraction)}
-                        />
+                        <p className="mb-2 text-[11px] font-medium text-[#8a9580]">AnabulCare</p>
+                        <ToolActivity parts={message.parts} waiting={Boolean(pendingInteraction)} />
                         {message.text && (
                           <p className="text-sm leading-7 break-words whitespace-pre-wrap text-[#46523f]">
                             {message.text}
@@ -404,8 +375,8 @@ export function ChatPage({
           <div className="mx-auto w-full max-w-[720px]">
             {!cats.length && !active && (
               <p className="mb-3 flex items-center justify-center gap-1.5 text-[11px] text-[#8a9280]">
-                <Sparkles size={12} /> Tambahkan profil kucing di menu Kucingku
-                untuk mulai mencoba chat.
+                <Sparkles size={12} /> Tambahkan profil kucing di menu Kucingku untuk mulai mencoba
+                chat.
               </p>
             )}
             <ChatComposer
@@ -421,8 +392,7 @@ export function ChatPage({
               catName={selectedCat?.name}
             />
             <p className="mt-3 text-center text-[10px] leading-5 text-[#9ba391]">
-              Informasi awal untuk si kecil. Diagnosis dan perawatan bersama
-              dokter hewan.
+              Informasi awal untuk si kecil. Diagnosis dan perawatan bersama dokter hewan.
             </p>
           </div>
         </div>

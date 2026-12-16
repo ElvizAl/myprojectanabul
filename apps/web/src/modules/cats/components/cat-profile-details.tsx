@@ -1,6 +1,6 @@
 import { PawPrint, Heart, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@anvia/ui/components/button";
-import type { CatProfile } from "../cat.types";
+import type { CatProfile } from "../types/cat.types";
 
 type Props = {
   profil: CatProfile;
@@ -44,9 +44,7 @@ export function CatProfileDetails({
         <div>
           <dt className="text-xs text-[#737a70]">Vaksinasi</dt>
           <dd className="mt-1 text-xs font-medium">
-            {profil.vaccineStatus === "VAKSIN"
-              ? "Sudah vaksin"
-              : "Belum vaksin"}
+            {profil.vaccineStatus === "VAKSIN" ? "Sudah vaksin" : "Belum vaksin"}
           </dd>
         </div>
         <div>
@@ -55,9 +53,7 @@ export function CatProfileDetails({
         </div>
         <div>
           <dt className="text-xs text-[#737a70]">Ras kucing</dt>
-          <dd className="mt-1 text-xs font-medium break-words">
-            {profil.breed || "Belum diisi"}
-          </dd>
+          <dd className="mt-1 text-xs font-medium break-words">{profil.breed || "Belum diisi"}</dd>
         </div>
       </dl>
       <div className="mt-3 rounded-2xl bg-[#fbf3e9] p-3">
@@ -65,8 +61,7 @@ export function CatProfileDetails({
           <Heart size={12} aria-hidden="true" /> Catatan kesehatan
         </h3>
         <p className="mt-1.5 text-xs leading-5 break-words whitespace-pre-wrap text-[#737a70]">
-          {profil.healthHistory ||
-            "Belum ada catatan. Kamu bisa menambahkannya lewat Edit profil."}
+          {profil.healthHistory || "Belum ada catatan. Kamu bisa menambahkannya lewat Edit profil."}
         </p>
       </div>
       <div className="mt-4 border-t border-[#edf0e7] pt-3">
@@ -76,19 +71,12 @@ export function CatProfileDetails({
             aria-label="Konfirmasi hapus profil"
             className="rounded-xl bg-red-50 p-4"
           >
-            <p className="text-sm font-medium text-red-900">
-              Hapus profil {profil.name}?
-            </p>
+            <p className="text-sm font-medium text-red-900">Hapus profil {profil.name}?</p>
             <p className="mt-2 text-xs leading-5 text-red-800">
-              Data profil akan dihapus permanen. Tindakan ini tidak dapat
-              dibatalkan.
+              Data profil akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.
             </p>
             <div className="mt-4 flex gap-3">
-              <Button
-                variant="outline"
-                disabled={deleting}
-                onClick={() => setConfirmDelete(false)}
-              >
+              <Button variant="outline" disabled={deleting} onClick={() => setConfirmDelete(false)}>
                 Batal
               </Button>
               <Button
@@ -96,11 +84,7 @@ export function CatProfileDetails({
                 onClick={onDelete}
                 className="bg-red-700 text-white hover:bg-red-800"
               >
-                {deleting ? (
-                  <Loader2 className="animate-spin" />
-                ) : (
-                  <Trash2 size={14} />
-                )}
+                {deleting ? <Loader2 className="animate-spin" /> : <Trash2 size={14} />}
                 {deleting ? "Menghapus..." : "Ya, hapus profil"}
               </Button>
             </div>

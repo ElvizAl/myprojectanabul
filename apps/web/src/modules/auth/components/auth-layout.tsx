@@ -1,15 +1,12 @@
-import { Link } from "@tanstack/react-router";
+import { Link, Outlet } from "@tanstack/react-router";
 import { ArrowLeft, Heart, PawPrint } from "lucide-react";
 import type { ReactNode } from "react";
 
-export function AuthLayout({ children }: { children: ReactNode }) {
+export function AuthLayout({ children }: { children?: ReactNode } = {}) {
   return (
     <main className="min-h-screen bg-[#fcfbf7] font-sans text-[#253e32] lg:grid lg:grid-cols-[1fr_1fr]">
       <aside className="relative hidden min-h-screen overflow-hidden bg-[#e9ecdf] p-14 lg:flex lg:flex-col">
-        <Link
-          to="/"
-          className="flex items-center gap-2 text-2xl font-bold tracking-tight"
-        >
+        <Link to="/" className="flex items-center gap-2 text-2xl font-bold tracking-tight">
           <PawPrint />
           AnabulCare
         </Link>
@@ -22,9 +19,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <h2 className="mt-5 font-heading text-5xl leading-[1.1] tracking-tight">
             Teman kecilmu.
             <br />
-            <em className="font-serif font-normal text-[#718567]">
-              Cerita besarmu.
-            </em>
+            <em className="font-serif font-normal text-[#718567]">Cerita besarmu.</em>
           </h2>
 
           <p className="mt-5 max-w-sm text-sm leading-7 text-[#737a70]">
@@ -60,7 +55,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
             <PawPrint className="size-6" />
           </div>
 
-          {children}
+          {children ?? <Outlet />}
         </div>
 
         <p className="text-center text-[10px] text-[#909485]">

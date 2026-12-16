@@ -53,9 +53,7 @@ export function UserDropdown({ user, onSignOut }: Props) {
           <Menu.Popup className="w-64 max-w-[calc(100vw-24px)] rounded-2xl border border-[#dce1d4] bg-white p-2 text-[#253e32] shadow-lg outline-none">
             <div className="mb-1 border-b border-[#edf0e7] px-3 py-3">
               <p className="truncate text-sm font-semibold">{user.name}</p>
-              <p className="mt-1 truncate text-xs text-[#737a70]">
-                {user.email}
-              </p>
+              <p className="mt-1 truncate text-xs text-[#737a70]">{user.email}</p>
             </div>
             <Menu.LinkItem
               render={<Link to="/cats" />}

@@ -24,20 +24,14 @@ export function LandingHeader({ user = null, onSignOut }: Props) {
 
   return (
     <header className="mx-auto flex h-[78px] w-[calc(100%-40px)] max-w-[1180px] items-center justify-between gap-4 text-[#253e32] md:h-[100px] md:w-[calc(100%-48px)] lg:w-[calc(100%-80px)]">
-      <Link
-        to="/"
-        className="flex items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl"
-      >
+      <Link to="/" className="flex items-center gap-2 text-xl font-bold tracking-tight sm:text-2xl">
         <PawPrint size={23} />
         <span>
           Anabul<span className="text-[#69856b]">Care</span>
         </span>
         <span className="mt-4 size-1 rounded-full bg-[#d6a866]" />
       </Link>
-      <nav
-        aria-label="Navigasi utama"
-        className="hidden items-center gap-7 text-[13px] md:flex"
-      >
+      <nav aria-label="Navigasi utama" className="hidden items-center gap-7 text-[13px] md:flex">
         <a href="/#beranda">Beranda</a>
         <a href="/#tentang">Tentang kami</a>
         <a href="/#cara-kerja">Cara kerja</a>
@@ -60,12 +54,7 @@ export function LandingHeader({ user = null, onSignOut }: Props) {
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger
             render={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="md:hidden"
-                aria-label="Buka menu"
-              />
+              <Button variant="ghost" size="icon" className="md:hidden" aria-label="Buka menu" />
             }
           >
             <Menu />
@@ -75,10 +64,7 @@ export function LandingHeader({ user = null, onSignOut }: Props) {
               <SheetTitle>AnabulCare</SheetTitle>
               <SheetDescription>Teman memahami kucingmu.</SheetDescription>
             </SheetHeader>
-            <nav
-              aria-label="Navigasi mobile"
-              className="flex flex-col gap-3 px-4"
-            >
+            <nav aria-label="Navigasi mobile" className="flex flex-col gap-3 px-4">
               {[
                 { href: "/#beranda", label: "Beranda" },
                 { href: "/#tentang", label: "Tentang kami" },

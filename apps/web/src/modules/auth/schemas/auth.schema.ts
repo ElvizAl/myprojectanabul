@@ -1,11 +1,7 @@
 import * as z from "zod";
 
 export const signUpSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(3, "Nama minimal 3 karakter")
-    .max(100, "Nama maksimal 100 karakter"),
+  name: z.string().trim().min(3, "Nama minimal 3 karakter").max(100, "Nama maksimal 100 karakter"),
 
   email: z
     .string()
@@ -42,10 +38,7 @@ export const loginSchema = z.object({
     .max(254, "Email maksimal 254 karakter")
     .pipe(z.email("Format email tidak valid")),
 
-  password: z
-    .string()
-    .min(1, "Password wajib diisi")
-    .max(128, "Password maksimal 128 karakter"),
+  password: z.string().min(1, "Password wajib diisi").max(128, "Password maksimal 128 karakter"),
 });
 
 export type LoginInput = z.infer<typeof loginSchema>;

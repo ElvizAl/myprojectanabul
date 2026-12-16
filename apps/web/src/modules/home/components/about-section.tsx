@@ -18,13 +18,12 @@ export function AboutSection() {
       </div>
       <div>
         <p>
-          Kucing punya caranya sendiri untuk menunjukkan apa yang ia rasakan.
-          Kadang lewat makanan yang tersisa, kebiasaan baru, atau waktu bermain
-          yang lebih singkat.
+          Kucing punya caranya sendiri untuk menunjukkan apa yang ia rasakan. Kadang lewat makanan
+          yang tersisa, kebiasaan baru, atau waktu bermain yang lebih singkat.
         </p>
         <p>
-          AnabulCare dirancang untuk menemanimu menyusun cerita itu. Tempat
-          bertanya yang ramah, sebelum menentukan langkah berikutnya.
+          AnabulCare dirancang untuk menemanimu menyusun cerita itu. Tempat bertanya yang ramah,
+          sebelum menentukan langkah berikutnya.
         </p>
         <a
           href="#demo"

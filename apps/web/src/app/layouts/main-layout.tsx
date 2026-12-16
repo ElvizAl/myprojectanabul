@@ -1,8 +1,7 @@
 import { Outlet } from "@tanstack/react-router";
-import { LandingFooter } from "../components/home/landing-footer";
-import { LandingHeader } from "../components/home/landing-header";
+import { LandingFooter, LandingHeader } from "@/shared/components";
 
-export function HomeLayout() {
+export function MainLayout() {
   return (
     <div
       id="beranda"

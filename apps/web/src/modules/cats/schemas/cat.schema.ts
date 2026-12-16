@@ -10,11 +10,7 @@ export function catProfileToday(now = new Date()) {
 }
 
 export const catSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Nama kucing wajib diisi")
-    .max(100, "Nama maksimal 100 karakter"),
+  name: z.string().trim().min(1, "Nama kucing wajib diisi").max(100, "Nama maksimal 100 karakter"),
   gender: z.enum(["LAKI_LAKI", "PEREMPUAN"]),
   birthDate: z
     .string()
@@ -30,10 +26,7 @@ export const catSchema = z.object({
     ),
   breed: z.string().trim().max(100, "Ras maksimal 100 karakter"),
   vaccineStatus: z.enum(["TIDAK_VAKSIN", "VAKSIN"]),
-  healthHistory: z
-    .string()
-    .trim()
-    .max(5000, "Riwayat kesehatan maksimal 5000 karakter"),
+  healthHistory: z.string().trim().max(5000, "Riwayat kesehatan maksimal 5000 karakter"),
 });
 
 export type CatInput = z.infer<typeof catSchema>;

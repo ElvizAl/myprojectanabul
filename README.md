@@ -1,6 +1,4 @@
-# Anvia Monorepo
 
-Starter repo for **Devscale Indonesia — AI Product Engineering, Batch II**.
 
 It provides three workspace packages ready to wire together: an agent package (`packages/agents`), a backend API (`apps/api`), and a frontend web app (`apps/web`).
 

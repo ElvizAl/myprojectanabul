@@ -68,22 +68,14 @@ export function ChatComposer({
         placeholder={placeholder}
         className="max-h-36 min-h-14 w-full resize-none bg-transparent px-2 py-1 text-sm leading-6 text-[#43513b] outline-none placeholder:text-[#a3aa98] disabled:cursor-not-allowed"
         onKeyDown={(event) => {
-          if (
-            event.key === "Enter" &&
-            !event.shiftKey &&
-            !event.nativeEvent.isComposing
-          ) {
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
             event.preventDefault();
             void handleSubmit(handlerSendMessage)();
           }
         }}
       />
       {errors.message && (
-        <p
-          id="message-error"
-          role="alert"
-          className="px-3 pb-2 text-xs text-red-700"
-        >
+        <p id="message-error" role="alert" className="px-3 pb-2 text-xs text-red-700">
           {errors.message.message}
         </p>
       )}

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Check, CircleAlert, LoaderCircle } from "lucide-react";
-import type { ChatMessagePart, ChatToolPart } from "../chat.types";
+import type { ChatMessagePart, ChatToolPart } from "../types/chat.types";
 
 const toolLabels: Record<string, string> = {
   get_cat_profile: "Membaca profil kucing",
@@ -17,9 +17,7 @@ export function ToolActivity({
   parts: ReadonlyArray<ChatMessagePart>;
   waiting: boolean;
 }) {
-  const tools = parts.filter(
-    (part): part is ChatToolPart => part.type === "tool",
-  );
+  const tools = parts.filter((part): part is ChatToolPart => part.type === "tool");
   if (tools.length === 0) return null;
 
   return (
@@ -27,8 +25,7 @@ export function ToolActivity({
       {tools.map((tool) => {
         const done = tool.state === "output-available";
         const failed = tool.state === "error";
-        const label =
-          toolLabels[tool.toolName] ?? tool.toolName.replaceAll("_", " ");
+        const label = toolLabels[tool.toolName] ?? tool.toolName.replaceAll("_", " ");
 
         const urgency =
           done && tool.toolName === "assess_urgency"

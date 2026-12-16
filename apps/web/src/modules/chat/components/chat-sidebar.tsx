@@ -60,10 +60,7 @@ export function ChatSidebar({
   return (
     <div className="flex h-full flex-col bg-[#f3f5ee] text-[#253e32]">
       <div className="flex h-[72px] shrink-0 items-center justify-between px-5">
-        <Link
-          to="/"
-          className="flex items-center gap-2 text-lg font-semibold tracking-tight"
-        >
+        <Link to="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
           <PawPrint size={23} className="text-[#718567]" /> Anabul
           <span className="-ml-2 text-[#718567]">Care</span>
         </Link>
@@ -103,9 +100,7 @@ export function ChatSidebar({
         </Link>
       </div>
       <div className="mt-7 min-h-0 flex-1 overflow-y-auto px-3">
-        <p className="px-3 text-[9px] font-medium tracking-[0.15em] text-[#737a70]">
-          PERCAKAPAN
-        </p>
+        <p className="px-3 text-[9px] font-medium tracking-[0.15em] text-[#737a70]">PERCAKAPAN</p>
         <div className="mt-3 space-y-1">
           {filtered.map((item) => (
             <button
@@ -128,9 +123,7 @@ export function ChatSidebar({
                   </span>
                 )}
               </span>
-              {loadingId === item.id && (
-                <span className="ml-auto text-[10px]">Memuat…</span>
-              )}
+              {loadingId === item.id && <span className="ml-auto text-[10px]">Memuat…</span>}
             </button>
           ))}
           {filtered.length === 0 && (
@@ -153,9 +146,7 @@ export function ChatSidebar({
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate text-xs font-medium">{name}</span>
-            <span className="text-[10px] text-[#949e87]">
-              Sahabat AnabulCare
-            </span>
+            <span className="text-[10px] text-[#949e87]">Sahabat AnabulCare</span>
           </span>
           <ChevronDown size={16} />
         </Menu.Trigger>

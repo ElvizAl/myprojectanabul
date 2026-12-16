@@ -1,11 +1,4 @@
-import {
-  ArrowRight,
-  Check,
-  Heart,
-  PawPrint,
-  ShieldCheck,
-  Sparkles,
-} from "lucide-react";
+import { ArrowRight, Check, Heart, PawPrint, ShieldCheck, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@anvia/ui/components/button";
 
@@ -20,10 +13,7 @@ export function DemoSection() {
   const [topic, setTopic] = useState(0);
 
   return (
-    <section
-      className="scroll-mt-5 bg-[#edf0e7] py-[45px] md:py-[70px]"
-      id="demo"
-    >
+    <section className="scroll-mt-5 bg-[#edf0e7] py-[45px] md:py-[70px]" id="demo">
       <div className="mx-auto grid w-[calc(100%-40px)] max-w-[1180px] items-center gap-[30px] md:w-[calc(100%-48px)] md:grid-cols-2 md:gap-10 lg:w-[calc(100%-80px)] lg:gap-[110px] [&_p]:mb-4 [&_p]:max-w-[380px] [&_p]:text-[13px] [&_p]:leading-[1.9] [&_p]:text-[#737a70]">
         <div>
           <span className="text-[10px] font-semibold tracking-[1.7px] text-[#6a7c65]">
@@ -35,8 +25,8 @@ export function DemoSection() {
             <em>berarti buat dia.</em>
           </h2>
           <p>
-            Dari kebiasaan sehari-hari sampai perubahan yang bikin kepikiran.
-            Pilih topik untuk melihat contoh awal percakapan.
+            Dari kebiasaan sehari-hari sampai perubahan yang bikin kepikiran. Pilih topik untuk
+            melihat contoh awal percakapan.
           </p>
           <div className="my-6 flex flex-wrap gap-[9px]">
             {topics.map((name, i) => (
@@ -54,8 +44,7 @@ export function DemoSection() {
             ))}
           </div>
           <div className="flex items-center gap-[7px] text-[10px] text-[#7b826e]">
-            <Sparkles size={16} /> Ini demo interaktif. Chatbot AI sedang
-            disiapkan.
+            <Sparkles size={16} /> Ini demo interaktif. Chatbot AI sedang disiapkan.
           </div>
         </div>
         <div className="overflow-hidden rounded-2xl border border-[#dce1d4] bg-[#fffefb] shadow-[0_14px_45px_#293b2d0a]">
@@ -71,10 +60,7 @@ export function DemoSection() {
               DEMO
             </span>
           </div>
-          <div
-            className="min-h-[330px] p-[21px] md:min-h-[320px]"
-            aria-live="polite"
-          >
+          <div className="min-h-[330px] p-[21px] md:min-h-[320px]" aria-live="polite">
             <span className="mb-[22px] block text-center text-[8px] tracking-[1px] text-[#a0a393]">
               CONTOH PERCAKAPAN
             </span>
@@ -90,8 +76,7 @@ export function DemoSection() {
               {replies[topic]}
             </div>
             <div className="mt-5 flex items-center justify-center gap-1.5 text-[8px] text-[#939888]">
-              <ShieldCheck size={14} /> Membantu memahami, bukan menetapkan
-              diagnosis.
+              <ShieldCheck size={14} /> Membantu memahami, bukan menetapkan diagnosis.
             </div>
           </div>
           <div className="mx-[19px] mb-[19px] flex items-center justify-between rounded-[7px] border border-[#e8eadd] bg-[#f8f8f3] p-[13px] text-[9px] text-[#979b8e]">

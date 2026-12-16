@@ -21,10 +21,7 @@ export function FaqSection() {
           <br />
           yang kamu <em>pikirkan.</em>
         </h2>
-        <PawPrint
-          className="mt-5 hidden -rotate-15 stroke-1 text-[#c4cdb8] md:block"
-          size={55}
-        />
+        <PawPrint className="mt-5 hidden -rotate-15 stroke-1 text-[#c4cdb8] md:block" size={55} />
       </div>
       <Accordion multiple className="w-full">
         {[
@@ -45,11 +42,7 @@ export function FaqSection() {
             a: "Untuk tahap awal, AnabulCare fokus pada kucing agar pengalaman dan informasi yang dikembangkan lebih terarah.",
           },
         ].map((item) => (
-          <AccordionItem
-            key={item.q}
-            value={item.q}
-            className="border-b border-[#e0e4d8]"
-          >
+          <AccordionItem key={item.q} value={item.q} className="border-b border-[#e0e4d8]">
             <AccordionTrigger className="items-center gap-5 py-[22px] text-[13px] font-medium">
               {item.q}
             </AccordionTrigger>

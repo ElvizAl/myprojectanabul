@@ -7,8 +7,8 @@ import { toast } from "sonner";
 import { Button } from "@anvia/ui/components/button";
 import { Input } from "@anvia/ui/components/input";
 import { Label } from "@anvia/ui/components/label";
-import { registerSchema } from "../modules/auth/auth.schema";
-import type { RegisterInput } from "../modules/auth/auth.schema";
+import { registerSchema } from "../schemas/auth.schema";
+import type { RegisterInput } from "../schemas/auth.schema";
 
 function handlerRegisterUser(_data: RegisterInput) {
   toast.info("UI registrasi siap — belum terhubung ke backend.");
@@ -41,11 +41,7 @@ export function RegisterPage() {
         Buat akun untuk memulai perjalanan bersama AnabulCare.
       </p>
 
-      <form
-        className="space-y-5"
-        onSubmit={handleSubmit(handlerRegisterUser)}
-        noValidate
-      >
+      <form className="space-y-5" onSubmit={handleSubmit(handlerRegisterUser)} noValidate>
         <div className="space-y-2">
           <Label htmlFor="name">Nama kamu</Label>
           <Input
@@ -59,11 +55,7 @@ export function RegisterPage() {
             className="h-12 rounded-lg border-[#dce1d4] bg-white px-4 text-sm focus-visible:border-[#718567] focus-visible:ring-[#718567]/30 md:text-sm"
             {...register("name")}
           />
-          <p
-            id="name-error"
-            aria-live="polite"
-            className="text-xs text-red-700"
-          >
+          <p id="name-error" aria-live="polite" className="text-xs text-red-700">
             {errors.name?.message}
           </p>
         </div>
@@ -82,11 +74,7 @@ export function RegisterPage() {
             className="h-12 rounded-lg border-[#dce1d4] bg-white px-4 text-sm focus-visible:border-[#718567] focus-visible:ring-[#718567]/30 md:text-sm"
             {...register("email")}
           />
-          <p
-            id="email-error"
-            aria-live="polite"
-            className="text-xs text-red-700"
-          >
+          <p id="email-error" aria-live="polite" className="text-xs text-red-700">
             {errors.email?.message}
           </p>
         </div>
@@ -112,20 +100,14 @@ export function RegisterPage() {
               variant="ghost"
               size="icon"
               className="absolute top-2 right-2 rounded-md text-[#737a70]"
-              aria-label={
-                showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
-              }
+              aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
               aria-pressed={showPassword}
               onClick={() => setShowPassword(!showPassword)}
             >
               {showPassword ? <EyeOff /> : <Eye />}
             </Button>
           </div>
-          <p
-            id="password-error"
-            aria-live="polite"
-            className="text-xs text-red-700"
-          >
+          <p id="password-error" aria-live="polite" className="text-xs text-red-700">
             {errors.password?.message}
           </p>
           <p id="password-hint" className="text-xs leading-5 text-[#737a70]">
@@ -138,9 +120,7 @@ export function RegisterPage() {
           <Input
             id="confirmPassword"
             aria-invalid={!!errors.confirmPassword}
-            aria-describedby={
-              errors.confirmPassword ? "confirmPassword-error" : undefined
-            }
+            aria-describedby={errors.confirmPassword ? "confirmPassword-error" : undefined}
             type={showPassword ? "text" : "password"}
             autoComplete="new-password"
             placeholder="Ulangi kata sandi"
@@ -150,11 +130,7 @@ export function RegisterPage() {
             className="h-12 rounded-lg border-[#dce1d4] bg-white px-4 text-sm focus-visible:border-[#718567] focus-visible:ring-[#718567]/30 md:text-sm"
             {...register("confirmPassword")}
           />
-          <p
-            id="confirmPassword-error"
-            aria-live="polite"
-            className="text-xs text-red-700"
-          >
+          <p id="confirmPassword-error" aria-live="polite" className="text-xs text-red-700">
             {errors.confirmPassword?.message}
           </p>
         </div>

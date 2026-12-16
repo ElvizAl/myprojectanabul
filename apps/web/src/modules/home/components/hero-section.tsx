@@ -1,10 +1,4 @@
-import {
-  ArrowDown,
-  ArrowRight,
-  Heart,
-  PawPrint,
-  ShieldCheck,
-} from "lucide-react";
+import { ArrowDown, ArrowRight, Heart, PawPrint, ShieldCheck } from "lucide-react";
 import { Button } from "@anvia/ui/components/button";
 
 export function HeroSection() {
@@ -23,8 +17,8 @@ export function HeroSection() {
           <Heart className="ml-4 inline-block size-[39px] -rotate-17 stroke-[1.2] text-[#bca47e]" />
         </h1>
         <p>
-          Kenali kebutuhan kucingmu, satu percakapan pada satu waktu. Teman
-          berbasis AI untuk membantumu lebih memahami anabul kesayangan.
+          Kenali kebutuhan kucingmu, satu percakapan pada satu waktu. Teman berbasis AI untuk
+          membantumu lebih memahami anabul kesayangan.
         </p>
         <div className="mt-[30px] mb-[22px] flex flex-wrap items-center gap-4 lg:gap-[26px]">
           <Button
@@ -47,9 +41,7 @@ export function HeroSection() {
         </div>
         <div className="flex max-w-[410px] items-center gap-2 text-[10px] text-[#8b8d80] [&>svg]:shrink-0">
           <ShieldCheck size={17} />
-          <span>
-            Informasi awal untukmu. Perawatan terbaik bersama dokter hewan.
-          </span>
+          <span>Informasi awal untukmu. Perawatan terbaik bersama dokter hewan.</span>
         </div>
       </div>
       <div className="relative mx-3.5 pb-[25px] md:mx-0">

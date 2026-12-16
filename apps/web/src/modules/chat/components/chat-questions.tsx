@@ -1,8 +1,5 @@
 import { useState } from "react";
-import type {
-  ChatInteractionRequest,
-  ChatInteractionResponse,
-} from "../chat.types";
+import type { ChatInteractionRequest, ChatInteractionResponse } from "../types/chat.types";
 
 export function ChatQuestions({
   interaction,
@@ -21,10 +18,7 @@ export function ChatQuestions({
       className="mt-5 space-y-4 rounded-2xl border border-[#dce1d4] bg-[#f7f9f2] p-4 sm:p-5"
       onSubmit={(event) => {
         event.preventDefault();
-        if (
-          disabled ||
-          interaction.questions.some((question) => !answers[question.id]?.trim())
-        ) {
+        if (disabled || interaction.questions.some((question) => !answers[question.id]?.trim())) {
           return;
         }
         void onAnswer({
@@ -36,19 +30,12 @@ export function ChatQuestions({
         });
       }}
     >
-      <p className="text-xs font-medium text-[#718567]">
-        Bantu ceritakan sedikit lagi
-      </p>
+      <p className="text-xs font-medium text-[#718567]">Bantu ceritakan sedikit lagi</p>
       {interaction.questions.map((question) => (
         <fieldset key={question.id} disabled={disabled} className="space-y-2">
-          <legend className="mb-2 text-sm leading-6 text-[#46523f]">
-            {question.text}
-          </legend>
+          <legend className="mb-2 text-sm leading-6 text-[#46523f]">{question.text}</legend>
           {question.choices?.map((choice) => (
-            <label
-              key={choice.value}
-              className="mr-3 inline-flex items-center gap-2 text-sm"
-            >
+            <label key={choice.value} className="mr-3 inline-flex items-center gap-2 text-sm">
               <input
                 type="radio"
                 name={question.id}
@@ -72,9 +59,7 @@ export function ChatQuestions({
               maxLength={4000}
               rows={2}
               value={
-                question.choices?.some(
-                  (choice) => choice.value === answers[question.id],
-                )
+                question.choices?.some((choice) => choice.value === answers[question.id])
                   ? ""
                   : (answers[question.id] ?? "")
               }
@@ -96,8 +81,7 @@ export function ChatQuestions({
       ))}
       <button
         disabled={
-          disabled ||
-          interaction.questions.some((question) => !answers[question.id]?.trim())
+          disabled || interaction.questions.some((question) => !answers[question.id]?.trim())
         }
         type="submit"
         className="rounded-xl bg-[#526e45] px-4 py-2.5 text-xs font-medium text-white disabled:opacity-50"

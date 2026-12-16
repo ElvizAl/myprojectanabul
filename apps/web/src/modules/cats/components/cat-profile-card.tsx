@@ -1,5 +1,5 @@
 import { Cat, Heart, PawPrint } from "lucide-react";
-import type { CatProfile } from "../cat.types";
+import type { CatProfile } from "../types/cat.types";
 
 export function CatProfileCard({ cat }: { cat?: CatProfile }) {
   return (

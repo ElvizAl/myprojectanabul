@@ -4,8 +4,8 @@ import { toast } from "sonner";
 import { Button } from "@anvia/ui/components/button";
 import { Input } from "@anvia/ui/components/input";
 import { Label } from "@anvia/ui/components/label";
-import { catProfileToday, catSchema } from "./cat.schema";
-import type { CatInput } from "./cat.schema";
+import { catProfileToday, catSchema } from "../schemas/cat.schema";
+import type { CatInput } from "../schemas/cat.schema";
 
 type Props = {
   initialValues?: CatInput;
@@ -14,12 +14,7 @@ type Props = {
   onSavingChange: (saving: boolean) => void;
 };
 
-export function CatForm({
-  initialValues,
-  onSave,
-  onCancel,
-  onSavingChange,
-}: Props) {
+export function CatForm({ initialValues, onSave, onCancel, onSavingChange }: Props) {
   const {
     register,
     handleSubmit,
@@ -61,11 +56,7 @@ export function CatForm({
             aria-invalid={!!errors.name}
             aria-describedby="cat-name-error"
           />
-          <p
-            id="cat-name-error"
-            role="status"
-            className="text-sm text-destructive"
-          >
+          <p id="cat-name-error" role="status" className="text-sm text-destructive">
             {errors.name?.message}
           </p>
         </div>
@@ -154,12 +145,7 @@ export function CatForm({
         >
           {isSubmitting ? "Menyimpan..." : "Simpan profil"}
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={isSubmitting}
-          onClick={onCancel}
-        >
+        <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>
           Batal
         </Button>
       </div>
