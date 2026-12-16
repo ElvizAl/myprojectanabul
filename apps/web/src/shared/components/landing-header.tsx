@@ -36,8 +36,12 @@ export function LandingHeader({ user = null, onSignOut }: Props) {
         <a href="/#tentang">Tentang kami</a>
         <a href="/#cara-kerja">Cara kerja</a>
         <a href="/#faq">FAQ</a>
-        <Link to="/cats">Kucingku</Link>
-        <Link to="/chat">Konsultasi</Link>
+        {user && (
+          <>
+            <Link to="/cats">Kucingku</Link>
+            <Link to="/chat">Konsultasi</Link>
+          </>
+        )}
         {showAuthLinks && <Link to="/login">Masuk</Link>}
       </nav>
       <div className="flex items-center gap-2">
@@ -70,8 +74,12 @@ export function LandingHeader({ user = null, onSignOut }: Props) {
                 { href: "/#tentang", label: "Tentang kami" },
                 { href: "/#cara-kerja", label: "Cara kerja" },
                 { href: "/#faq", label: "FAQ" },
-                { href: "/cats", label: "Kucingku" },
-                { href: "/chat", label: "Konsultasi" },
+                ...(user
+                  ? [
+                      { href: "/cats", label: "Kucingku" },
+                      { href: "/chat", label: "Konsultasi" },
+                    ]
+                  : []),
                 ...(showAuthLinks
                   ? [
                       { href: "/login", label: "Masuk" },

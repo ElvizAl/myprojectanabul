@@ -1,25 +1,33 @@
+import { prisma } from "@anvia/db";
+import { env } from "@anvia/env";
 import { serve } from "@hono/node-server";
-import { zValidator } from "@hono/zod-validator";
-import { Hono } from "hono";
-import { z } from "zod";
+import { app } from "./app";
+import { scheduleSessionCleanup } from "./modules/auth/session-cleanup";
 
-const app = new Hono();
+scheduleSessionCleanup();
 
-app.get("/", (c) => c.json({ name: "@anvia/api", status: "ok" }));
-
-const echoSchema = z.object({
-  message: z.string().min(1),
-});
-
-app.post("/echo", zValidator("json", echoSchema), (c) => {
-  const body = c.req.valid("json");
-  return c.json({ echo: body.message });
-});
-
-const port = Number(process.env.PORT ?? 3000);
-
-serve({ fetch: app.fetch, port }, (info) => {
+const server = serve({ fetch: app.fetch, port: env.PORT }, (info) => {
   console.log(`API running at http://localhost:${info.port}`);
 });
 
-export type AppType = typeof app;
+let shuttingDown = false;
+
+const shutdown = async () => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+
+  await new Promise<void>((resolve) => {
+    server.close(() => resolve());
+  });
+  await Promise.allSettled([prisma.$disconnect()]);
+};
+
+process.once("SIGINT", () => {
+  void shutdown().finally(() => process.exit(0));
+});
+
+process.once("SIGTERM", () => {
+  void shutdown().finally(() => process.exit(0));
+});
+
+export type { AppType } from "./app";
