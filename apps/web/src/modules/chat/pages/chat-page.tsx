@@ -49,10 +49,12 @@ export function ChatPage({
   name,
   initialConversations,
   cats,
+  onSignOut,
 }: {
   name: string;
   initialConversations: Array<ChatConversation>;
   cats: Array<{ id: string; name: string }>;
+  onSignOut?: () => void | Promise<void>;
 }) {
   const [sidebar, setSidebar] = useState(true);
   const [mobile, setMobile] = useState(false);
@@ -145,6 +147,7 @@ export function ChatPage({
     activeId,
     onSelect: selectChat,
     onNew: newChat,
+    onSignOut,
     loadingId: null,
     disabled: false,
   };

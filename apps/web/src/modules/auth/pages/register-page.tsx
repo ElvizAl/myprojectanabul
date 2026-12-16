@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useState } from "react";
@@ -7,15 +7,15 @@ import { toast } from "sonner";
 import { Button } from "@anvia/ui/components/button";
 import { Input } from "@anvia/ui/components/input";
 import { Label } from "@anvia/ui/components/label";
+import { getApiErrorMessage } from "@/shared/lib/api-client";
+import { useRegisterMutation } from "../hooks/use-auth";
 import { registerSchema } from "../schemas/auth.schema";
 import type { RegisterInput } from "../schemas/auth.schema";
 
-function handlerRegisterUser(_data: RegisterInput) {
-  toast.info("UI registrasi siap — belum terhubung ke backend.");
-}
-
 export function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const navigate = useNavigate();
+  const registerMutation = useRegisterMutation();
 
   const {
     register,
@@ -30,6 +30,22 @@ export function RegisterPage() {
       confirmPassword: "",
     },
   });
+
+  async function handlerRegisterUser(data: RegisterInput) {
+    try {
+      await registerMutation.mutateAsync({
+        name: data.name,
+        email: data.email,
+        password: data.password,
+      });
+      toast.success("Akun berhasil dibuat! Silakan masuk.");
+      await navigate({ to: "/login" });
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Gagal mendaftar. Silakan coba lagi."));
+    }
+  }
+
+  const submitting = isSubmitting || registerMutation.isPending;
 
   return (
     <>
@@ -138,9 +154,9 @@ export function RegisterPage() {
         <Button
           type="submit"
           className="h-12 w-full cursor-pointer gap-2 rounded-lg bg-[#284f3d] text-sm text-white hover:bg-[#3c664e] disabled:cursor-not-allowed disabled:opacity-70"
-          disabled={isSubmitting}
+          disabled={submitting}
         >
-          {isSubmitting ? (
+          {submitting ? (
             <>
               Mendaftarkan...
               <Loader2 className="size-4 animate-spin" />

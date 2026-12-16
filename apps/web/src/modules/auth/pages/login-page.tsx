@@ -1,4 +1,4 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
 import { useState } from "react";
@@ -7,15 +7,15 @@ import { toast } from "sonner";
 import { Button } from "@anvia/ui/components/button";
 import { Input } from "@anvia/ui/components/input";
 import { Label } from "@anvia/ui/components/label";
+import { getApiErrorMessage } from "@/shared/lib/api-client";
+import { useLoginMutation } from "../hooks/use-auth";
 import { loginSchema } from "../schemas/auth.schema";
 import type { LoginInput } from "../schemas/auth.schema";
 
-function handlerLoginUser(_data: LoginInput) {
-  toast.info("UI login siap — belum terhubung ke backend.");
-}
-
 export function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const navigate = useNavigate();
+  const loginMutation = useLoginMutation();
 
   const {
     register,
@@ -25,6 +25,18 @@ export function LoginPage() {
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "" },
   });
+
+  async function handlerLoginUser(data: LoginInput) {
+    try {
+      await loginMutation.mutateAsync(data);
+      toast.success("Berhasil masuk!");
+      await navigate({ to: "/" });
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "Gagal masuk. Periksa email dan kata sandi."));
+    }
+  }
+
+  const submitting = isSubmitting || loginMutation.isPending;
 
   return (
     <>
@@ -92,10 +104,10 @@ export function LoginPage() {
 
         <Button
           type="submit"
-          disabled={isSubmitting}
+          disabled={submitting}
           className="h-12 w-full gap-2 rounded-lg bg-[#284f3d] text-sm text-white hover:bg-[#3c664e]"
         >
-          {isSubmitting ? (
+          {submitting ? (
             <>
               Masuk...
               <Loader2 className="size-4 animate-spin" />
