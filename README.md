@@ -1,5 +1,3 @@
-
-
 It provides three workspace packages ready to wire together: an agent package (`packages/agents`), a backend API (`apps/api`), and a frontend web app (`apps/web`).
 
 ## Tech stack

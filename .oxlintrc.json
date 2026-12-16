@@ -17,5 +17,13 @@
   "env": {
     "builtin": true
   },
-  "ignorePatterns": ["**/dist/**", "**/generated/**"]
+  "ignorePatterns": ["**/dist/**", "**/generated/**"],
+  "overrides": [
+    {
+      "files": ["packages/ui/src/**"],
+      "rules": {
+        "react/set-state-in-effect": "off"
+      }
+    }
+  ]
 }

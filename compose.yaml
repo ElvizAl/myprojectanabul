@@ -9,7 +9,7 @@ services:
       POSTGRES_DB: anabulcare
     volumes:
       - postgres_data:/var/lib/postgresql/data
-  
+
   qdrant:
     image: qdrant/qdrant:latest
     ports:
@@ -24,7 +24,7 @@ services:
     command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
     volumes:
       - redis_data:/data
-  
+
 volumes:
   postgres_data:
   qdrant_data:
