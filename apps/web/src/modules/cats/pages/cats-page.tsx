@@ -1,78 +1,112 @@
 import { ArrowLeft, Cat, Pencil, Plus } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
+import type { CatProfile, CreateCatInput } from "@anvia/shared";
 import { Button } from "@anvia/ui/components/button";
+import { useCurrentUser } from "@/modules/auth";
+import { catsApi } from "../api/cats.api";
+import { saveCatPhoto } from "../cat-photos";
 import type { CatInput } from "../schemas/cat.schema";
-import type { CatProfile } from "../types/cat.types";
 import { CatEmptyState } from "../components/cat-empty-state";
 import { CatFormDialog } from "../components/cat-form-dialog";
 import { CatProfileCard } from "../components/cat-profile-card";
 import { CatProfileDetails } from "../components/cat-profile-details";
 
 export function CatsPage() {
-  const [cats, setCats] = useState<Array<CatProfile>>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [formMode, setFormMode] = useState<"create" | "edit" | null>(null);
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [deleting, setDeleting] = useState(false);
+  const user = useCurrentUser();
 
+  if (user.data) {
+    return <CatProfiles key={user.data.id} userId={user.data.id} />;
+  }
+
+  return (
+    <main className="mx-auto min-h-[75vh] max-w-5xl space-y-3 px-5 py-14">
+      {user.isPending ? (
+        <p role="status">Memeriksa sesi...</p>
+      ) : user.isError ? (
+        <>
+          <p role="alert">Sesi tidak dapat diperiksa.</p>
+          <Button variant="outline" onClick={() => void user.refetch()}>
+            Coba lagi
+          </Button>
+        </>
+      ) : (
+        <>
+          <h1 className="font-heading text-2xl font-semibold">Kucingku</h1>
+          <p>Masuk untuk melihat dan mengelola profil kucingmu.</p>
+          <Link className="inline-block underline" to="/login">
+            Masuk
+          </Link>
+        </>
+      )}
+    </main>
+  );
+}
+
+function CatProfiles({ userId }: { userId: string }) {
+  const queryClient = useQueryClient();
+  const [page, setPage] = useState(1);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [form, setForm] = useState<{ mode: "create" } | { mode: "edit"; cat: CatProfile } | null>(
+    null,
+  );
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const queryKey = ["cats", userId] as const;
+  const list = useQuery({
+    queryKey: [...queryKey, page],
+    queryFn: ({ signal }) => catsApi.list(page, signal),
+  });
+  const refreshList = () => queryClient.invalidateQueries({ queryKey });
+  const save = useMutation({
+    mutationFn: ({ id, input }: { id?: string; input: CreateCatInput }) =>
+      id ? catsApi.update(id, input) : catsApi.create(input),
+    onSuccess: refreshList,
+  });
+  const remove = useMutation({ mutationFn: catsApi.delete, onSuccess: refreshList });
+  const deleting = remove.isPending;
+  const cats = list.data?.items ?? [];
+  const totalPages = list.data?.meta.totalPages;
   const profil = cats.find((cat) => cat.id === selectedId) ?? cats.at(0);
 
-  function saveCat(data: CatInput) {
-    const birthDate = data.birthDate ? new Date(`${data.birthDate}T00:00:00.000Z`) : null;
-    if (formMode === "edit" && profil) {
-      setCats((prev) =>
-        prev.map((cat) =>
-          cat.id === profil.id
-            ? {
-                ...cat,
-                name: data.name,
-                gender: data.gender,
-                birthDate,
-                breed: data.breed || null,
-                vaccineStatus: data.vaccineStatus,
-                healthHistory: data.healthHistory || null,
-              }
-            : cat,
-        ),
-      );
-      setSelectedId(profil.id);
-      toast.success("Profil kucing berhasil diperbarui.");
-    } else {
-      const id = crypto.randomUUID();
-      const newCat: CatProfile = {
-        id,
-        name: data.name,
-        gender: data.gender,
-        birthDate,
+  async function saveCat(data: CatInput) {
+    const id = form?.mode === "edit" ? form.cat.id : undefined;
+    const cat = await save.mutateAsync({
+      id,
+      input: {
+        ...data,
+        birthDate: data.birthDate || null,
         breed: data.breed || null,
-        vaccineStatus: data.vaccineStatus,
-        healthHistory: data.healthHistory || null,
-      };
-      setCats((prev) => [...prev, newCat]);
-      setSelectedId(id);
-      toast.success("Profil kucing berhasil ditambahkan.");
-    }
-    setFormMode(null);
-    setConfirmDelete(false);
+        isNeutered: data.isNeutered === "" ? null : data.isNeutered === "yes",
+        medicalHistory: data.medicalHistory || null,
+      },
+    });
+    if (!id) setPage(1);
+    setSelectedId(cat.id);
+    setForm(null);
+    toast.success(
+      id ? "Profil kucing berhasil diperbarui." : "Profil kucing berhasil ditambahkan.",
+    );
   }
 
   async function handlerDeleteCat() {
     if (!profil || deleting) return;
-    setDeleting(true);
     try {
-      setCats((prev) => prev.filter((cat) => cat.id !== profil.id));
+      await remove.mutateAsync(profil.id);
+      saveCatPhoto(userId, profil.id, null);
+      if (cats.length === 1 && page > 1) setPage(page - 1);
       toast.success("Profil kucing berhasil dihapus.");
       setConfirmDelete(false);
       setSelectedId(null);
-    } finally {
-      setDeleting(false);
+    } catch {
+      toast.error("Gagal menghapus profil kucing. Silakan coba lagi.");
     }
   }
 
   function startAdding() {
-    setFormMode("create");
+    setForm({ mode: "create" });
     setConfirmDelete(false);
   }
 
@@ -94,7 +128,7 @@ export function CatsPage() {
               Simpan hal-hal kecil yang membuat kucingmu istimewa.
             </p>
           </div>
-          {!formMode && (
+          {!form && list.isSuccess && (
             <div className="flex flex-wrap gap-3">
               <Button
                 onClick={startAdding}
@@ -107,7 +141,7 @@ export function CatsPage() {
               {profil && (
                 <Button
                   disabled={deleting || confirmDelete}
-                  onClick={() => setFormMode("edit")}
+                  onClick={() => setForm({ mode: "edit", cat: profil })}
                   className="h-11 rounded-xl bg-[#284f3d] px-5 text-white"
                 >
                   <Pencil size={16} /> Edit profil
@@ -116,7 +150,7 @@ export function CatsPage() {
             </div>
           )}
         </div>
-        {cats.length > 1 && !formMode && (
+        {cats.length > 1 && !form && (
           <nav aria-label="Pilih kucing" className="mb-6 flex flex-wrap gap-2">
             {cats.map((cat) => (
               <button
@@ -132,24 +166,65 @@ export function CatsPage() {
             ))}
           </nav>
         )}
-        <div className="mx-auto grid max-w-2xl items-start gap-4 md:grid-cols-[200px_minmax(0,1fr)]">
-          <CatProfileCard cat={profil} />
-          {profil ? (
-            <CatProfileDetails
-              profil={profil}
-              confirmDelete={confirmDelete}
-              deleting={deleting}
-              setConfirmDelete={setConfirmDelete}
-              onDelete={handlerDeleteCat}
+        {list.isPending && <p role="status">Memuat profil kucing...</p>}
+        {list.isError && (
+          <div className="space-y-3">
+            <p role="alert">Profil kucing gagal dimuat.</p>
+            <Button variant="outline" onClick={() => void list.refetch()}>
+              Coba lagi
+            </Button>
+          </div>
+        )}
+        {list.isSuccess && (
+          <div className="mx-auto grid max-w-2xl items-start gap-4 md:grid-cols-[200px_minmax(0,1fr)]">
+            <CatProfileCard
+              key={profil?.id}
+              cat={profil}
+              photoDisabled={Boolean(form) || deleting || confirmDelete}
             />
-          ) : (
-            <CatEmptyState onCreate={startAdding} />
-          )}
-        </div>
-        {formMode && (
+            {profil ? (
+              <CatProfileDetails
+                profil={profil}
+                confirmDelete={confirmDelete}
+                deleting={deleting}
+                setConfirmDelete={setConfirmDelete}
+                onDelete={handlerDeleteCat}
+              />
+            ) : cats.length === 0 && page === 1 ? (
+              <CatEmptyState onCreate={startAdding} />
+            ) : null}
+          </div>
+        )}
+        {totalPages !== undefined && (totalPages > 1 || page > 1) && (
+          <nav
+            aria-label="Halaman profil kucing"
+            className="mt-6 flex items-center justify-center gap-4"
+          >
+            <Button
+              variant="outline"
+              disabled={page === 1 || Boolean(form) || confirmDelete}
+              onClick={() => setPage(Math.min(page - 1, Math.max(1, totalPages)))}
+            >
+              Sebelumnya
+            </Button>
+            {page <= totalPages && (
+              <span className="text-sm">
+                {page} / {totalPages}
+              </span>
+            )}
+            <Button
+              variant="outline"
+              disabled={page >= totalPages || Boolean(form) || confirmDelete}
+              onClick={() => setPage(page + 1)}
+            >
+              Berikutnya
+            </Button>
+          </nav>
+        )}
+        {form && (
           <CatFormDialog
-            cat={formMode === "edit" ? profil : undefined}
-            onClose={() => setFormMode(null)}
+            cat={form.mode === "edit" ? form.cat : undefined}
+            onClose={() => setForm(null)}
             onSave={saveCat}
           />
         )}

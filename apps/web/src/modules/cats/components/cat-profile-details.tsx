@@ -1,6 +1,14 @@
 import { PawPrint, Heart, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@anvia/ui/components/button";
-import type { CatProfile } from "../types/cat.types";
+import type { CatProfile } from "@anvia/shared";
+
+const genderLabels = { MALE: "Jantan", FEMALE: "Betina", UNKNOWN: "Belum diketahui" };
+const vaccinationLabels = {
+  COMPLETE: "Lengkap",
+  INCOMPLETE: "Belum lengkap",
+  UNVACCINATED: "Belum vaksin",
+  UNKNOWN: "Belum diketahui",
+};
 
 type Props = {
   profil: CatProfile;
@@ -21,7 +29,7 @@ export function CatProfileDetails({
     ? new Intl.DateTimeFormat("id-ID", {
         dateStyle: "long",
         timeZone: "UTC",
-      }).format(profil.birthDate)
+      }).format(new Date(profil.birthDate))
     : "Belum diisi";
 
   return (
@@ -37,14 +45,12 @@ export function CatProfileDetails({
       <dl className="grid grid-cols-2 gap-2.5 [&>div]:min-w-0 [&>div]:rounded-2xl [&>div]:bg-[#f5f6ef] [&>div]:px-3 [&>div]:py-2.5">
         <div>
           <dt className="text-xs text-[#737a70]">Jenis kelamin</dt>
-          <dd className="mt-1 text-xs font-medium">
-            {profil.gender === "LAKI_LAKI" ? "Jantan" : "Betina"}
-          </dd>
+          <dd className="mt-1 text-xs font-medium">{genderLabels[profil.gender]}</dd>
         </div>
         <div>
           <dt className="text-xs text-[#737a70]">Vaksinasi</dt>
           <dd className="mt-1 text-xs font-medium">
-            {profil.vaccineStatus === "VAKSIN" ? "Sudah vaksin" : "Belum vaksin"}
+            {vaccinationLabels[profil.vaccinationStatus]}
           </dd>
         </div>
         <div>
@@ -55,13 +61,26 @@ export function CatProfileDetails({
           <dt className="text-xs text-[#737a70]">Ras kucing</dt>
           <dd className="mt-1 text-xs font-medium break-words">{profil.breed || "Belum diisi"}</dd>
         </div>
+        <div>
+          <dt className="text-xs text-[#737a70]">Berat badan</dt>
+          <dd className="mt-1 text-xs font-medium">
+            {profil.weight === null ? "Belum diisi" : `${profil.weight.toLocaleString("id-ID")} kg`}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-xs text-[#737a70]">Status steril</dt>
+          <dd className="mt-1 text-xs font-medium">
+            {profil.isNeutered === null ? "Belum diketahui" : profil.isNeutered ? "Sudah" : "Belum"}
+          </dd>
+        </div>
       </dl>
       <div className="mt-3 rounded-2xl bg-[#fbf3e9] p-3">
         <h3 className="flex items-center gap-1.5 text-xs font-medium text-[#8b755c]">
           <Heart size={12} aria-hidden="true" /> Catatan kesehatan
         </h3>
         <p className="mt-1.5 text-xs leading-5 break-words whitespace-pre-wrap text-[#737a70]">
-          {profil.healthHistory || "Belum ada catatan. Kamu bisa menambahkannya lewat Edit profil."}
+          {profil.medicalHistory ||
+            "Belum ada catatan. Kamu bisa menambahkannya lewat Edit profil."}
         </p>
       </div>
       <div className="mt-4 border-t border-[#edf0e7] pt-3">

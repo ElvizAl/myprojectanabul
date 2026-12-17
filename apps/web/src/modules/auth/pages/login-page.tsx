@@ -30,7 +30,7 @@ export function LoginPage() {
     try {
       await loginMutation.mutateAsync(data);
       toast.success("Berhasil masuk!");
-      await navigate({ to: "/" });
+      await navigate({ to: "/chat", replace: true });
     } catch (error) {
       toast.error(getApiErrorMessage(error, "Gagal masuk. Periksa email dan kata sandi."));
     }
