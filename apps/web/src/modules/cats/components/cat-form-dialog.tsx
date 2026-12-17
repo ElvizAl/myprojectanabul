@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Button } from "@anvia/ui/components/button";
 import { CatForm } from "./cat-form";
 import type { CatInput } from "../schemas/cat.schema";
-import type { CatProfile } from "../types/cat.types";
+import type { CatProfile } from "@anvia/shared";
 
 type Props = {
   cat?: CatProfile;
@@ -31,7 +31,7 @@ export function CatFormDialog({ cat, onClose, onSave }: Props) {
               {cat ? "Perbarui profil" : "Kenalkan kucingmu"}
             </Dialog.Title>
             <Dialog.Description className="mt-2 text-sm text-[#737a70]">
-              Lengkapi profil si kecil. Nama dan jenis kelamin wajib diisi.
+              Lengkapi profil si kecil. Nama wajib diisi.
             </Dialog.Description>
           </div>
           <Dialog.Close
@@ -53,10 +53,12 @@ export function CatFormDialog({ cat, onClose, onSave }: Props) {
                 ? {
                     name: cat.name,
                     gender: cat.gender,
-                    birthDate: cat.birthDate?.toISOString().slice(0, 10) ?? "",
+                    birthDate: cat.birthDate?.slice(0, 10) ?? "",
                     breed: cat.breed ?? "",
-                    vaccineStatus: cat.vaccineStatus,
-                    healthHistory: cat.healthHistory ?? "",
+                    weight: cat.weight,
+                    isNeutered: cat.isNeutered === null ? "" : cat.isNeutered ? "yes" : "no",
+                    vaccinationStatus: cat.vaccinationStatus,
+                    medicalHistory: cat.medicalHistory ?? "",
                   }
                 : undefined
             }

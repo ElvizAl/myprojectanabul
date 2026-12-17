@@ -9,7 +9,6 @@ import {
   PanelLeft,
   PawPrint,
   Plus,
-  Sparkles,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@anvia/ui/components/sheet";
@@ -49,11 +48,15 @@ export function ChatPage({
   name,
   initialConversations,
   cats,
+  catsLoading,
+  onRetryCats,
   onSignOut,
 }: {
   name: string;
   initialConversations: Array<ChatConversation>;
-  cats: Array<{ id: string; name: string }>;
+  cats: Array<{ id: string; name: string; photoUrl?: string }>;
+  catsLoading: boolean;
+  onRetryCats?: () => void;
   onSignOut?: () => void | Promise<void>;
 }) {
   const [sidebar, setSidebar] = useState(true);
@@ -64,7 +67,7 @@ export function ChatPage({
   const [messagesByConversation, setMessagesByConversation] = useState<
     Record<string, Array<ChatMessage>>
   >({});
-  const [selectedCatId, setSelectedCatId] = useState(cats[0]?.id ?? "");
+  const [selectedCatId, setSelectedCatId] = useState<string | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [pendingInteraction, setPendingInteraction] = useState<ChatInteractionRequest | null>(null);
   const [suggestion, setSuggestion] = useState({ text: "", key: 0 });
@@ -84,7 +87,7 @@ export function ChatPage({
   function newChat() {
     setPendingInteraction(null);
     setActiveId(null);
-    setSelectedCatId(cats[0]?.id ?? "");
+    setSelectedCatId(null);
     setSuggestion((prev) => ({ text: "", key: prev.key + 1 }));
     setMobile(false);
   }
@@ -188,8 +191,12 @@ export function ChatPage({
                 <PanelLeft size={19} />
               </button>
             )}
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#edf2e7] text-[#728666]">
-              <MessageCircle size={17} />
+            <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#edf2e7] text-[#728666]">
+              {selectedCat?.photoUrl ? (
+                <img src={selectedCat.photoUrl} alt="" className="size-full object-cover" />
+              ) : (
+                <MessageCircle size={17} aria-hidden="true" />
+              )}
             </span>
             <div className="min-w-0">
               <h1 className="truncate text-sm font-semibold">
@@ -256,7 +263,7 @@ export function ChatPage({
                   <div
                     role="group"
                     aria-labelledby="cat-selection-label"
-                    className="flex flex-wrap gap-2"
+                    className="grid gap-2 sm:grid-cols-2"
                   >
                     {cats.map((cat) => (
                       <button
@@ -264,23 +271,40 @@ export function ChatPage({
                         type="button"
                         aria-pressed={selectedCatId === cat.id}
                         onClick={() => setSelectedCatId(cat.id)}
-                        className={`flex max-w-full min-w-0 items-center gap-2.5 rounded-2xl border px-3 py-2 text-xs disabled:opacity-50 ${
+                        className={`flex min-w-0 items-center gap-3 rounded-2xl border px-3 py-2 text-left text-sm ${
                           selectedCatId === cat.id
                             ? "border-[#98ad86] bg-[#e7eddf] text-[#365531]"
                             : "border-[#e3e7db] bg-[#fffefa] text-[#7a8471] hover:border-[#b6c3aa]"
                         }`}
                       >
                         <span
-                          className={`flex size-7 shrink-0 items-center justify-center rounded-xl ${
+                          className={`flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl ${
                             selectedCatId === cat.id ? "bg-[#d7e2cb]" : "bg-[#f0f1e9]"
                           }`}
                         >
-                          <Cat size={18} strokeWidth={1.5} />
+                          {cat.photoUrl ? (
+                            <img src={cat.photoUrl} alt="" className="size-full object-cover" />
+                          ) : (
+                            <Cat size={20} strokeWidth={1.5} aria-hidden="true" />
+                          )}
                         </span>
-                        <span className="truncate">{cat.name}</span>
-                        {selectedCatId === cat.id && <Check size={14} className="shrink-0" />}
+                        <span className="min-w-0 flex-1 break-words">{cat.name}</span>
+                        {selectedCatId === cat.id && (
+                          <Check size={16} className="shrink-0" aria-hidden="true" />
+                        )}
                       </button>
                     ))}
+                  </div>
+                ) : catsLoading ? (
+                  <p role="status" className="text-xs text-[#737a70]">
+                    Memuat profil kucing...
+                  </p>
+                ) : onRetryCats ? (
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#737a70]">
+                    <p role="alert">Profil kucing gagal dimuat.</p>
+                    <button type="button" className="font-medium underline" onClick={onRetryCats}>
+                      Coba lagi
+                    </button>
                   </div>
                 ) : (
                   <p className="text-xs leading-6 text-[#8a9280]">
@@ -376,12 +400,6 @@ export function ChatPage({
 
         <div className="shrink-0 bg-[#fffefa] px-5 pt-3 pb-4 sm:px-8 sm:pb-5">
           <div className="mx-auto w-full max-w-[720px]">
-            {!cats.length && !active && (
-              <p className="mb-3 flex items-center justify-center gap-1.5 text-[11px] text-[#8a9280]">
-                <Sparkles size={12} /> Tambahkan profil kucing di menu Kucingku untuk mulai mencoba
-                chat.
-              </p>
-            )}
             <ChatComposer
               key={`${activeId ?? "new"}-${suggestion.key}`}
               initialMessage={suggestion.text}

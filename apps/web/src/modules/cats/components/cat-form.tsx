@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { Button } from "@anvia/ui/components/button";
 import { Input } from "@anvia/ui/components/input";
 import { Label } from "@anvia/ui/components/label";
-import { catProfileToday, catSchema } from "../schemas/cat.schema";
+import { catProfileToday } from "@anvia/shared";
+import { catSchema } from "../schemas/cat.schema";
 import type { CatInput } from "../schemas/cat.schema";
 
 type Props = {
@@ -23,11 +24,13 @@ export function CatForm({ initialValues, onSave, onCancel, onSavingChange }: Pro
     resolver: zodResolver(catSchema),
     defaultValues: initialValues ?? {
       name: "",
-      gender: "LAKI_LAKI",
+      gender: "UNKNOWN",
       birthDate: "",
       breed: "",
-      vaccineStatus: "TIDAK_VAKSIN",
-      healthHistory: "",
+      weight: null,
+      isNeutered: "",
+      vaccinationStatus: "UNKNOWN",
+      medicalHistory: "",
     },
   });
 
@@ -69,8 +72,9 @@ export function CatForm({ initialValues, onSave, onCancel, onSavingChange }: Pro
             className="h-12 w-full rounded-xl border border-[#dce1d4] bg-white px-3 text-sm"
             aria-describedby="cat-gender-error"
           >
-            <option value="LAKI_LAKI">Jantan</option>
-            <option value="PEREMPUAN">Betina</option>
+            <option value="UNKNOWN">Belum diketahui</option>
+            <option value="MALE">Jantan</option>
+            <option value="FEMALE">Betina</option>
           </select>
           <p id="cat-gender-error" className="text-sm text-destructive">
             {errors.gender?.message}
@@ -106,34 +110,66 @@ export function CatForm({ initialValues, onSave, onCancel, onSavingChange }: Pro
           </p>
         </div>
         <div className="space-y-2">
+          <Label htmlFor="cat-weight">Berat badan dalam kg (opsional)</Label>
+          <Input
+            id="cat-weight"
+            type="number"
+            min="0"
+            step="any"
+            {...register("weight", {
+              setValueAs: (value) => (value == null || value === "" ? null : Number(value)),
+            })}
+            aria-invalid={!!errors.weight}
+            aria-describedby="cat-weight-error"
+            className="h-12 rounded-xl border-[#dce1d4] bg-white"
+          />
+          <p id="cat-weight-error" className="text-sm text-destructive">
+            {errors.weight?.message}
+          </p>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="cat-neutered">Status steril</Label>
+          <select
+            id="cat-neutered"
+            {...register("isNeutered")}
+            className="h-12 w-full rounded-xl border border-[#dce1d4] bg-white px-3 text-sm"
+          >
+            <option value="">Belum diketahui</option>
+            <option value="yes">Sudah</option>
+            <option value="no">Belum</option>
+          </select>
+        </div>
+        <div className="space-y-2">
           <Label htmlFor="cat-vaccine">Status vaksin</Label>
           <select
             id="cat-vaccine"
-            {...register("vaccineStatus")}
-            aria-invalid={!!errors.vaccineStatus}
+            {...register("vaccinationStatus")}
+            aria-invalid={!!errors.vaccinationStatus}
             className="h-12 w-full rounded-xl border border-[#dce1d4] bg-white px-3 text-sm"
             aria-describedby="cat-vaccine-error"
           >
-            <option value="TIDAK_VAKSIN">Belum vaksin</option>
-            <option value="VAKSIN">Sudah vaksin</option>
+            <option value="UNKNOWN">Belum diketahui</option>
+            <option value="UNVACCINATED">Belum vaksin</option>
+            <option value="INCOMPLETE">Belum lengkap</option>
+            <option value="COMPLETE">Lengkap</option>
           </select>
           <p id="cat-vaccine-error" className="text-sm text-destructive">
-            {errors.vaccineStatus?.message}
+            {errors.vaccinationStatus?.message}
           </p>
         </div>
         <div className="space-y-2 sm:col-span-2">
           <Label htmlFor="cat-history">Riwayat kesehatan (opsional)</Label>
           <textarea
             id="cat-history"
-            {...register("healthHistory")}
+            {...register("medicalHistory")}
             rows={3}
             maxLength={5000}
-            aria-invalid={!!errors.healthHistory}
+            aria-invalid={!!errors.medicalHistory}
             className="w-full rounded-xl border border-[#dce1d4] bg-white p-3 text-sm"
             aria-describedby="cat-history-error"
           />
           <p id="cat-history-error" className="text-sm text-destructive">
-            {errors.healthHistory?.message}
+            {errors.medicalHistory?.message}
           </p>
         </div>
       </fieldset>
