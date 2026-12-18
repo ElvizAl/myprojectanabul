@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@anvia/react": "^1.6.0",
     "@anvia/shared": "workspace:*",
     "@anvia/ui": "workspace:*",
     "@base-ui/react": "^1.9.0",

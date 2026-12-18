@@ -23,6 +23,8 @@ export function ChatSidebar({
   onSignOut,
   loadingId,
   disabled,
+  loading,
+  onRetry,
 }: {
   name: string;
   conversations: Array<{ id: string; title: string; catName: string | null }>;
@@ -33,6 +35,8 @@ export function ChatSidebar({
   onSignOut?: () => void | Promise<void>;
   loadingId: string | null;
   disabled: boolean;
+  loading: boolean;
+  onRetry?: () => void;
 }) {
   const [search, setSearch] = useState("");
   const [signingOut, setSigningOut] = useState(false);
@@ -126,7 +130,20 @@ export function ChatSidebar({
               {loadingId === item.id && <span className="ml-auto text-[10px]">Memuat…</span>}
             </button>
           ))}
-          {filtered.length === 0 && (
+          {loading && (
+            <p role="status" className="px-3 py-3 text-xs text-[#737a70]">
+              Memuat percakapan...
+            </p>
+          )}
+          {onRetry && (
+            <div role="alert" className="px-3 py-3 text-xs text-[#737a70]">
+              Gagal memuat percakapan.{" "}
+              <button type="button" onClick={onRetry} className="underline">
+                Coba lagi
+              </button>
+            </div>
+          )}
+          {!loading && !onRetry && filtered.length === 0 && (
             <p className="mx-2 mt-4 rounded-2xl border border-dashed border-[#dce2d2] px-4 py-6 text-center text-[11px] leading-6 text-[#98a08c]">
               {search
                 ? "Tidak ada percakapan yang cocok."

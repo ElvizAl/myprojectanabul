@@ -102,12 +102,13 @@ jobs:
           git reset --hard origin/main
 
           docker compose -f compose.prod.yaml pull api web
-          docker compose -f compose.prod.yaml up -d --no-build --remove-orphans
+          docker compose -f compose.prod.yaml up -d --wait postgres redis qdrant
 
           if [ -d packages/db/prisma/migrations ] && [ -n "$(ls -A packages/db/prisma/migrations 2>/dev/null)" ]; then
             docker compose -f compose.prod.yaml run --rm --no-deps -w /app/packages/db api ./node_modules/.bin/prisma migrate deploy
           fi
 
+          docker compose -f compose.prod.yaml up -d --no-build --remove-orphans
           docker image prune -f
           docker compose -f compose.prod.yaml ps
           EOF

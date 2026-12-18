@@ -21,7 +21,7 @@ export function ChatComposer({
   busy = false,
   onStop,
 }: {
-  onSend: (message: string) => void;
+  onSend: (message: string) => Promise<boolean>;
   initialMessage?: string;
   disabled?: boolean;
   placeholder?: string;
@@ -45,10 +45,9 @@ export function ChatComposer({
     defaultValue: initialMessage,
   });
 
-  function handlerSendMessage(data: MessageInput) {
+  async function handlerSendMessage(data: MessageInput) {
     if (disabled) return;
-    onSend(data.message);
-    reset({ message: "" });
+    if (await onSend(data.message)) reset({ message: "" });
   }
 
   return (

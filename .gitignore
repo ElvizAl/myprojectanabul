@@ -1,5 +1,6 @@
 node_modules
 dist
 .env
+.env.eval
 .DS_Store
 packages/db/src/generated

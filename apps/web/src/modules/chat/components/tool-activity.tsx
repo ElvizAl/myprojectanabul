@@ -4,10 +4,11 @@ import type { ChatMessagePart, ChatToolPart } from "../types/chat.types";
 
 const toolLabels: Record<string, string> = {
   get_cat_profile: "Membaca profil kucing",
-  cari_penyakit: "Mencari referensi kesehatan",
-  ask_followup: "Melengkapi informasi",
-  assess_urgency: "Memeriksa tanda bahaya",
-  grade_evidence: "Memeriksa kutipan sumber",
+  search_diseases: "Mencari referensi kesehatan",
+  get_disease_details: "Memeriksa detail penyakit",
+  update_screening_context: "Memperbarui informasi gejala",
+  assess_screening_context: "Menilai informasi yang tersedia",
+  ask_questions: "Melengkapi informasi",
 };
 
 export function ToolActivity({
@@ -57,7 +58,7 @@ export function ToolActivity({
                   ? "Gagal"
                   : done
                     ? "Selesai"
-                    : waiting && tool.toolName === "ask_followup"
+                    : waiting && tool.toolName === "ask_questions"
                       ? "Menunggu jawaban"
                       : "Berjalan…"}
               </span>

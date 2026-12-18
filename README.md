@@ -1,4 +1,6 @@
-It provides three workspace packages ready to wire together: an agent package (`packages/agents`), a backend API (`apps/api`), and a frontend web app (`apps/web`).
+# AnabulCare
+
+Monorepo untuk aplikasi web, API, dan worker konsultasi kucing.
 
 ## Tech stack
 
@@ -22,9 +24,9 @@ anvia-monorepo/
 │   ├── api/                  Backend (Hono) — http://localhost:3000
 │   └── web/                  Frontend (React + Vite) — http://localhost:5173
 ├── packages/
-│   ├── agents/               Agent package skeleton
+│   ├── agents/               Agent, RAG, queue worker, dan evaluasi
 │   │   └── src/
-│   │       └── index.ts      runAgent()
+│   │       └── index.ts      Entry point paket
 │   ├── db/                   Database package (`@anvia/db`, Prisma ORM v7 + PostgreSQL)
 │   │   ├── prisma/
 │   │   │   └── schema.prisma Prisma schema
@@ -35,7 +37,7 @@ anvia-monorepo/
 │   │       └── index.ts      envSchema, env
 │   ├── shared/               Shared Zod schemas & types (`@anvia/shared`)
 │   │   └── src/
-│   │       ├── schemas/      Shared schemas (chat, common)
+│   │       ├── schemas/      Shared schemas (auth, cats, chat, user)
 │   │       └── index.ts      Barrel exports
 │   └── ui/                   Shared UI components (`@anvia/ui`, shadcn/ui Base UI + Neutral)
 │       └── src/
@@ -47,44 +49,47 @@ anvia-monorepo/
 └── package.json              root scripts
 ```
 
-## Prerequisites
+## Pengembangan lokal
 
-- Node.js 22 or newer
-- pnpm (`npm i -g pnpm`)
-- API key: [OpenRouter](https://openrouter.ai) for the model
+Gunakan Node.js 22 dan pnpm sesuai versi di `package.json`. Salin `.env.example` ke `.env` dan gunakan alamat `localhost` untuk PostgreSQL, Redis, dan Qdrant saat API dijalankan di luar Docker.
 
-## Getting started
-
-```bash
-# 1. Install dependencies
+```sh
 pnpm install
-
-# 2. Add your API key
-cp .env.example .env
-# then fill in OPENROUTER_API_KEY
-
-# 3. Run the API and web app together
+docker compose up -d postgres redis qdrant
+pnpm db:generate
+pnpm db:migrate
 pnpm dev
 ```
 
-- API: http://localhost:3000
-- Web: http://localhost:5173
+Web tersedia di http://localhost:5173 dan API di http://localhost:3000.
 
-The root `.env` is shared across the workspace via `dotenv-cli`: `pnpm dev` loads `.env` at the root, `apps/api` (and any future `packages/agents` scripts) use `dotenv -e ../../.env -- ...`, and `apps/web` also reads `VITE_*` variables via `envDir: "../.."`.
+## Konsultasi dan agent
 
-## The agent (`packages/agents`)
+Isi konfigurasi model `LLM_MODEL` dan `LLM_API_KEY` atau `OPENROUTER_API_KEY`. Isi `SUMOPOD_API_KEY` dan sesuaikan `SUMOPOD_BASE_URL` untuk embedding. Masukkan dataset referensi ke koleksi Qdrant sebelum mencoba pertanyaan yang memerlukan pencarian.
 
-`runAgent()` creates an `Agent` instance backed by `@anvia/core` and `@anvia/openai` (via OpenRouter).
+Jika worker melaporkan `AgentStructuredOutputError`, periksa `phase` di log. Untuk `truncated`, sesuaikan `LLM_MAX_TOKENS` (default 4096; sesuaikan dengan batas model). Untuk `parse` atau `schema` pada provider yang tidak mendukung JSON Schema secara andal, coba `LLM_RESPONSE_FORMAT=json_object`. Mode ini hanya mengubah format request provider; validasi schema dan guardrail agent tetap berlaku. Restart API dan worker setelah mengubah `.env`.
 
-```ts
-import { runAgent } from "@anvia/agents";
-
-const stream = runAgent({
-  prompt: "Halo!",
-  instructions: "Kamu adalah asisten yang membantu.",
-});
-console.log(await stream.text);
+```sh
+pnpm knowledge:ingest
+pnpm knowledge:search "perawatan harian kucing"
+pnpm worker
 ```
+
+Jalankan worker di terminal terpisah dari API. API menerbitkan hasil agent melalui SSE. Operasi agent berjalan di lingkungan pengembangan dan pengujian sesuai guardrail backend asal.
+
+| API              | Kegunaan                                             |
+| ---------------- | ---------------------------------------------------- |
+| `/v1/auth`       | Akun dan sesi                                        |
+| `/v1/cats`       | Profil kucing                                        |
+| `/v1/chats`      | Percakapan, pesan, pertanyaan lanjutan, job, dan SSE |
+| `/v1/screenings` | Riwayat screening per akun                           |
+| `/v1/users`      | Administrasi pengguna dengan role `ADMIN`            |
+
+Evaluasi tersedia lewat `pnpm eval smoke` atau `pnpm eval full`. Gunakan file `.env.eval` di root dengan `NODE_ENV=test`, database khusus berakhiran `_eval` yang sudah dimigrasi, dan URL database yang sama pada `DATABASE_URL` dan `EVAL_DATABASE_URL`. Contoh konfigurasi model penilai dan Lens ada di `.env.example`.
+
+Setiap metrik memiliki suite Lens tersendiri (`anabulcare-eval-v3-<metric>` dengan tanda hubung). `pnpm eval full` menjalankan kedelapan suite secara berurutan; `pnpm eval full faithfulness` atau `pnpm eval full answer_relevancy` hanya menjalankan satu suite. Pilihan grup `rag`, `conversation`, dan `safety` tetap tersedia. Setiap suite menjalankan agent secara independen, sehingga total panggilan agent meningkat dibandingkan suite gabungan sebelumnya. Dataset, versi, dan threshold tetap sama.
+
+Catatan fase dari backend lama ada di `packages/agents/docs`. Gunakan perintah pnpm di atas untuk menjalankan monorepo.
 
 ## Scripts
 

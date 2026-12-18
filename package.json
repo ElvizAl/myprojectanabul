@@ -13,7 +13,13 @@
     "db:migrate": "pnpm --filter @anvia/db db:migrate",
     "db:deploy": "pnpm --filter @anvia/db db:deploy",
     "db:push": "pnpm --filter @anvia/db db:push",
-    "db:studio": "pnpm --filter @anvia/db db:studio"
+    "db:studio": "pnpm --filter @anvia/db db:studio",
+    "worker": "pnpm --filter @anvia/agents worker",
+    "knowledge:ingest": "pnpm --filter @anvia/agents knowledge:ingest",
+    "knowledge:search": "pnpm --filter @anvia/agents knowledge:search",
+    "knowledge:inspect": "pnpm --filter @anvia/agents knowledge:inspect",
+    "eval": "pnpm --filter @anvia/agents eval",
+    "eval:setup": "pnpm --filter @anvia/agents eval:setup"
   },
   "devDependencies": {
     "dotenv-cli": "^11.1.0",
