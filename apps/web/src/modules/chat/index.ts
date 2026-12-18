@@ -1,5 +1,4 @@
 export { chatRoute } from "./chat.routes";
-export { ChatPage } from "./pages/chat-page";
 export type {
   ChatConversation,
   ChatInteractionQuestion,

@@ -8,8 +8,6 @@ export {
   useLogoutMutation,
   useRegisterMutation,
 } from "./hooks/use-auth";
-export { LoginPage } from "./pages/login-page";
-export { RegisterPage } from "./pages/register-page";
 export {
   loginSchema,
   registerSchema,

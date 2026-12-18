@@ -70,7 +70,7 @@ export const createEvidenceStore = (
     }
 
     const visible = [...bestById.values()]
-      .sort((left, right) => right.score - left.score)
+      .toSorted((left, right) => right.score - left.score)
       .slice(0, request.topK);
 
     if (visible.length > 0) {

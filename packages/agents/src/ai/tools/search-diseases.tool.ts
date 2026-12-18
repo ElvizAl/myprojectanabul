@@ -129,7 +129,7 @@ export const rerankDiseaseResults: VectorReranker<Disease> = ({ query, results }
       index,
       adjustedScore: item.score + computeLexicalNameBonus(query, item.document),
     }))
-    .sort((left, right) => right.adjustedScore - left.adjustedScore || left.index - right.index)
+    .toSorted((left, right) => right.adjustedScore - left.adjustedScore || left.index - right.index)
     .map((entry) => entry.item);
 
 export const createSearchDiseasesTool = (store: VectorStore<Disease>) =>

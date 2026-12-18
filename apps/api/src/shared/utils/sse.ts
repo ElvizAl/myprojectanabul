@@ -143,7 +143,8 @@ export const createJobSSE = (c: Context, params: { jobId: string; afterId?: stri
     };
 
     try {
-      while (!isClosed() && !ended) {
+      const isStreaming = () => !isClosed() && !ended;
+      while (isStreaming()) {
         const entries = await readJobStreamEvents(
           sub,
           params.jobId,
