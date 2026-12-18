@@ -58,10 +58,12 @@ test("reasoning effort is forwarded to the gateway and default omits the paramet
       const { agent, payloads } = mockAgent(JSON.stringify(response), compatible, effort);
       const outcome = await agent.generate({ prompt: "Halo" });
       assert.equal(outcome.type, "response");
-      if (effort === "high") assert.equal(payloads[0]?.reasoning_effort, "high");
-      else assert.equal(Object.hasOwn(payloads[0], "reasoning_effort"), false);
+      const payload = payloads[0];
+      assert.ok(payload);
+      if (effort === "high") assert.equal(payload.reasoning_effort, "high");
+      else assert.equal(Object.hasOwn(payload, "reasoning_effort"), false);
       assert.equal(
-        (payloads[0]?.response_format as { type: string }).type,
+        (payload.response_format as { type: string }).type,
         compatible ? "json_object" : "json_schema",
       );
     }

@@ -71,6 +71,7 @@ export function ChatPage({
   const canChat = Boolean(selectedCat || (active ? active.catId === null : generalChat));
 
   useEffect(() => {
+    if (!activeMessages && !pendingInteraction) return;
     bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [activeMessages, pendingInteraction]);
 

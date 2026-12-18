@@ -235,14 +235,14 @@ type RagMetric =
 
 async function runMetricSuite(
   mode: EvalMode,
-  metric: EvalMetricSelection,
+  selectedMetric: EvalMetricSelection,
   datasets: Awaited<ReturnType<typeof loadDatasets>>,
   requestedCaseIds: string[],
 ) {
-  const selection = resolveEvalSelection(mode, metric);
-  const suiteName = metricSuiteName(metric);
+  const selection = resolveEvalSelection(mode, selectedMetric);
+  const suiteName = metricSuiteName(selectedMetric);
   const judgeModel = selection.needsJudge ? createJudgeModel() : null;
-  console.info("[Eval Suite]", { name: suiteName, metric, mode });
+  console.info("[Eval Suite]", { name: suiteName, metric: selectedMetric, mode });
 
   const ragCases = selectRagCases(datasets.rag, selection.mode, requestedCaseIds);
   if (requestedCaseIds.length)

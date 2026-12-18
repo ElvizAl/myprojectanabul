@@ -58,81 +58,81 @@ const toJobProgress = (event: ChatStreamEvent): ChatJobProgress | null => {
   }
 };
 
-export const createChatWorker = () => {
-  const connection = createBlockingRedisConnection();
+const processJob = async (job: Job<ChatJobData, ChatJobResult>): Promise<ChatJobResult> => {
+  const jobId = job.id;
+  if (!jobId) {
+    throw new Error(serializeSafeJobError(mapStreamError(new Error("Missing job ID"))));
+  }
 
-  const processJob = async (job: Job<ChatJobData, ChatJobResult>): Promise<ChatJobResult> => {
-    const jobId = job.id;
-    if (!jobId) {
-      throw new Error(serializeSafeJobError(mapStreamError(new Error("Missing job ID"))));
-    }
+  let ended = false;
 
-    let ended = false;
+  const emit: StreamEmitter = async (event) => {
+    await publishJobStreamEvent(jobId, event);
 
-    const emit: StreamEmitter = async (event) => {
-      await publishJobStreamEvent(jobId, event);
-
-      const progress = toJobProgress(event);
-      if (progress) {
-        await job.updateProgress(progress).catch(() => undefined);
-      }
-    };
-
-    try {
-      await emit({ type: "run_start" });
-
-      const outcome =
-        job.data.kind === "MESSAGE"
-          ? await chatService.sendMessage(job.data.userId, job.data.chatId, job.data.message, {
-              emit,
-            })
-          : await chatService.answerInteraction(
-              job.data.userId,
-              job.data.chatId,
-              job.data.interactionId,
-              job.data.input,
-              { emit },
-            );
-
-      const status = await emitOutcome(outcome, emit);
-      await releaseActiveChatJob(job.data.chatId, jobId).catch(() => undefined);
-      await emit({ type: "run_end", status });
-      ended = true;
-
-      return { status, outcome };
-    } catch (error) {
-      console.error("[Chat Worker Job Failed]", {
-        jobId,
-        chatId: job.data.chatId,
-        kind: job.data.kind,
-        name: error instanceof Error ? error.name : "UnknownError",
-        ...(error instanceof AppError ? { statusCode: error.statusCode } : {}),
-        model: env.LLM_MODEL,
-        maxTokens: env.LLM_MAX_TOKENS,
-        responseFormat: env.LLM_RESPONSE_FORMAT,
-        ...structuredOutputDiagnostics(error),
-      });
-
-      const mapped = mapStreamError(error);
-
-      if (!ended) {
-        try {
-          await emit({
-            type: "error",
-            code: mapped.code,
-            message: mapped.message,
-          });
-          await emit({ type: "run_end", status: "FAILED" });
-        } catch {
-          // Best-effort failure stream publication.
-        }
-      }
-
-      throw new Error(serializeSafeJobError(mapped));
-    } finally {
-      await releaseActiveChatJob(job.data.chatId, jobId).catch(() => undefined);
+    const progress = toJobProgress(event);
+    if (progress) {
+      await job.updateProgress(progress).catch(() => undefined);
     }
   };
+
+  try {
+    await emit({ type: "run_start" });
+
+    const outcome =
+      job.data.kind === "MESSAGE"
+        ? await chatService.sendMessage(job.data.userId, job.data.chatId, job.data.message, {
+            emit,
+          })
+        : await chatService.answerInteraction(
+            job.data.userId,
+            job.data.chatId,
+            job.data.interactionId,
+            job.data.input,
+            { emit },
+          );
+
+    const status = await emitOutcome(outcome, emit);
+    await releaseActiveChatJob(job.data.chatId, jobId).catch(() => undefined);
+    await emit({ type: "run_end", status });
+    ended = true;
+
+    return { status, outcome };
+  } catch (error) {
+    console.error("[Chat Worker Job Failed]", {
+      jobId,
+      chatId: job.data.chatId,
+      kind: job.data.kind,
+      name: error instanceof Error ? error.name : "UnknownError",
+      ...(error instanceof AppError ? { statusCode: error.statusCode } : {}),
+      model: env.LLM_MODEL,
+      maxTokens: env.LLM_MAX_TOKENS,
+      responseFormat: env.LLM_RESPONSE_FORMAT,
+      ...structuredOutputDiagnostics(error),
+    });
+
+    const mapped = mapStreamError(error);
+
+    if (!ended) {
+      try {
+        await emit({
+          type: "error",
+          code: mapped.code,
+          message: mapped.message,
+        });
+        await emit({ type: "run_end", status: "FAILED" });
+      } catch {
+        // Best-effort failure stream publication.
+      }
+    }
+
+    throw new Error(serializeSafeJobError(mapped), { cause: error });
+  } finally {
+    await releaseActiveChatJob(job.data.chatId, jobId).catch(() => undefined);
+  }
+};
+
+export const createChatWorker = () => {
+  const connection = createBlockingRedisConnection();
 
   const worker = new Worker<ChatJobData, ChatJobResult>(queueConfig.chat.queueName, processJob, {
     connection,

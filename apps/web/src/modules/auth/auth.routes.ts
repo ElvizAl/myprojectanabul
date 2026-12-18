@@ -1,8 +1,6 @@
-import { createRoute } from "@tanstack/react-router";
+import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { rootRoute } from "@/app/base-routes";
 import { AuthLayout } from "./components/auth-layout";
-import { LoginPage } from "./pages/login-page";
-import { RegisterPage } from "./pages/register-page";
 
 export const authLayoutRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -13,13 +11,13 @@ export const authLayoutRoute = createRoute({
 export const loginRoute = createRoute({
   getParentRoute: () => authLayoutRoute,
   path: "/login",
-  component: LoginPage,
+  component: lazyRouteComponent(() => import("./pages/login-page"), "LoginPage"),
 });
 
 export const registerRoute = createRoute({
   getParentRoute: () => authLayoutRoute,
   path: "/register",
-  component: RegisterPage,
+  component: lazyRouteComponent(() => import("./pages/register-page"), "RegisterPage"),
 });
 
 export const authRouteTree = authLayoutRoute.addChildren([loginRoute, registerRoute]);
