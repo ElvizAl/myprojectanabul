@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Cat,
@@ -12,14 +12,11 @@ import {
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@anvia/ui/components/sheet";
-import type {
-  ChatConversation,
-  ChatInteractionRequest,
-  ChatInteractionResponse,
-  ChatMessage,
-} from "../types/chat.types";
+import type { ChatInteractionResponse } from "../types/chat.types";
+import { useChat } from "../hooks/use-chat";
 import { ChatComposer } from "../components/chat-composer";
 import { ChatQuestions } from "../components/chat-questions";
+import { ChatResult } from "../components/chat-result";
 import { ChatSidebar } from "../components/chat-sidebar";
 import { ToolActivity } from "../components/tool-activity";
 
@@ -46,14 +43,14 @@ const topics = [
 
 export function ChatPage({
   name,
-  initialConversations,
+  userId,
   cats,
   catsLoading,
   onRetryCats,
   onSignOut,
 }: {
   name: string;
-  initialConversations: Array<ChatConversation>;
+  userId?: string;
   cats: Array<{ id: string; name: string; photoUrl?: string }>;
   catsLoading: boolean;
   onRetryCats?: () => void;
@@ -61,98 +58,55 @@ export function ChatPage({
 }) {
   const [sidebar, setSidebar] = useState(true);
   const [mobile, setMobile] = useState(false);
-  const [conversations, setConversations] = useState<Array<ChatConversation>>(
-    () => initialConversations,
-  );
-  const [messagesByConversation, setMessagesByConversation] = useState<
-    Record<string, Array<ChatMessage>>
-  >({});
+  const { activeId, conversations, history, busy, select, run } = useChat(userId);
   const [selectedCatId, setSelectedCatId] = useState<string | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [pendingInteraction, setPendingInteraction] = useState<ChatInteractionRequest | null>(null);
+  const [generalChat, setGeneralChat] = useState(false);
   const [suggestion, setSuggestion] = useState({ text: "", key: 0 });
   const bottom = useRef<HTMLDivElement>(null);
+  const active = conversations.data?.find((item) => item.id === activeId);
+  const selectedCat = cats.find((cat) => cat.id === (active ? active.catId : selectedCatId));
+  const activeMessages = history.data?.messages;
+  const pendingInteraction = history.data?.pending;
+  const savedScreening = history.data?.screening;
+  const canChat = Boolean(selectedCat || (active ? active.catId === null : generalChat));
 
-  const active = conversations.find((item) => item.id === activeId);
-  const chatCatId = active ? active.catId : selectedCatId;
-  const selectedCat = cats.find((cat) => cat.id === chatCatId);
-  const activeMessages = activeId ? (messagesByConversation[activeId] ?? []) : [];
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [activeMessages, pendingInteraction]);
 
-  function scrollToBottom() {
-    requestAnimationFrame(() => {
-      bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-    });
-  }
-
-  function newChat() {
-    setPendingInteraction(null);
-    setActiveId(null);
-    setSelectedCatId(null);
+  function selectChat(id: string | null) {
+    if (busy) return;
+    select(id);
+    if (!id) {
+      setSelectedCatId(null);
+      setGeneralChat(false);
+    }
     setSuggestion((prev) => ({ text: "", key: prev.key + 1 }));
     setMobile(false);
-  }
-
-  function selectChat(id: string) {
-    setPendingInteraction(null);
-    setActiveId(id);
-    setSuggestion((prev) => ({ text: "", key: prev.key + 1 }));
-    setMobile(false);
-    scrollToBottom();
   }
 
   function send(message: string) {
-    if (pendingInteraction || !selectedCat) return;
-    const id = activeId ?? crypto.randomUUID();
-
-    if (!activeId) {
-      setConversations((items) => [
-        {
-          id,
-          title: message.slice(0, 80),
-          catId: selectedCat.id,
-          catName: selectedCat.name,
-        },
-        ...items,
-      ]);
-      setActiveId(id);
+    if (!canChat || (activeId && !history.data)) {
+      return Promise.resolve(false);
     }
-
-    const userMsg: ChatMessage = {
-      id: crypto.randomUUID(),
-      role: "user",
-      text: message,
-      parts: [{ type: "text", text: message }],
-    };
-
-    const assistantText =
-      "UI chat siap digunakan. Hubungkan backend/AI untuk mendapatkan respons nyata.";
-    const assistantMsg: ChatMessage = {
-      id: crypto.randomUUID(),
-      role: "assistant",
-      text: assistantText,
-      parts: [{ type: "text", text: assistantText }],
-    };
-
-    setMessagesByConversation((prev) => ({
-      ...prev,
-      [id]: [...(prev[id] ?? []), userMsg, assistantMsg],
-    }));
-    scrollToBottom();
+    return run({ message, catId: selectedCat?.id });
   }
 
-  function answer(_response: ChatInteractionResponse) {
-    setPendingInteraction(null);
+  async function answer(response: ChatInteractionResponse) {
+    if (pendingInteraction) await run({ interactionId: pendingInteraction.id, response });
   }
 
   const sidebarProps = {
     name,
-    conversations,
+    conversations: conversations.data ?? [],
     activeId,
     onSelect: selectChat,
-    onNew: newChat,
+    onNew: () => selectChat(null),
     onSignOut,
-    loadingId: null,
-    disabled: false,
+    loadingId: history.isFetching ? activeId : null,
+    disabled: busy,
+    loading: conversations.isPending,
+    onRetry: conversations.isError ? () => void conversations.refetch() : undefined,
   };
 
   return (
@@ -203,7 +157,7 @@ export function ChatPage({
                 {active
                   ? active.catName
                     ? `Cerita ${active.catName}`
-                    : "Percakapan lama"
+                    : "Tanya kesehatan umum"
                   : "Ruang cerita"}
               </h1>
               <p className="mt-0.5 text-[11px] text-[#899181]">Teman memahami si kecil</p>
@@ -270,7 +224,10 @@ export function ChatPage({
                         key={cat.id}
                         type="button"
                         aria-pressed={selectedCatId === cat.id}
-                        onClick={() => setSelectedCatId(cat.id)}
+                        onClick={() => {
+                          setSelectedCatId(cat.id);
+                          setGeneralChat(false);
+                        }}
                         className={`flex min-w-0 items-center gap-3 rounded-2xl border px-3 py-2 text-left text-sm ${
                           selectedCatId === cat.id
                             ? "border-[#98ad86] bg-[#e7eddf] text-[#365531]"
@@ -319,11 +276,22 @@ export function ChatPage({
                   </p>
                 )}
               </div>
+              <button
+                type="button"
+                aria-pressed={generalChat}
+                onClick={() => {
+                  setSelectedCatId(null);
+                  setGeneralChat(true);
+                }}
+                className={`mt-3 rounded-xl border px-4 py-3 text-sm text-[#52684a] ${generalChat ? "border-[#98ad86] bg-[#e7eddf]" : "border-[#e3e7db] bg-[#fffefa]"}`}
+              >
+                Tanya kesehatan umum tanpa profil kucing
+              </button>
               <div className="mt-3 grid gap-2 sm:grid-cols-3">
                 {topics.map((topic) => (
                   <button
                     key={topic.title}
-                    disabled={!selectedCat}
+                    disabled={!canChat}
                     onClick={() =>
                       setSuggestion((prev) => ({
                         text: topic.text,
@@ -349,19 +317,33 @@ export function ChatPage({
                   </span>
                 </div>
                 <button
-                  onClick={newChat}
+                  onClick={() => selectChat(null)}
+                  disabled={busy}
                   className="shrink-0 text-[11px] text-[#7b8e6e] hover:text-[#284f3d] disabled:opacity-50"
                 >
                   Ganti kucing →
                 </button>
               </div>
-              {!selectedCat && (
+              {active.catId !== null && !selectedCat && (
                 <p className="mb-6 rounded-xl bg-[#f7f0e5] px-4 py-3 text-xs leading-6 text-[#9a805b]">
                   Profil kucing tidak tersedia. Riwayat ini tetap bisa dibaca; mulai chat baru untuk
                   melanjutkan.
                 </p>
               )}
-              {activeMessages.map((message) => (
+              {history.isPending && <p role="status">Memuat riwayat chat...</p>}
+              {history.isError && (
+                <div role="alert" className="mb-4 text-sm">
+                  Riwayat chat gagal dimuat.{" "}
+                  <button
+                    type="button"
+                    className="underline"
+                    onClick={() => void history.refetch()}
+                  >
+                    Coba lagi
+                  </button>
+                </div>
+              )}
+              {activeMessages?.map((message) => (
                 <div key={message.id} className="mb-7 sm:mb-9">
                   {message.role === "user" ? (
                     <div className="ml-auto max-w-[88%] rounded-[22px] rounded-br-md bg-[#eaf0e2] px-5 py-3.5 text-sm leading-7 break-words whitespace-pre-wrap text-[#41573a]">
@@ -374,22 +356,37 @@ export function ChatPage({
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="mb-2 text-[11px] font-medium text-[#8a9580]">AnabulCare</p>
-                        <ToolActivity parts={message.parts} waiting={Boolean(pendingInteraction)} />
+                        <ToolActivity
+                          parts={message.parts}
+                          waiting={
+                            Boolean(pendingInteraction) && activeMessages?.at(-1)?.id === message.id
+                          }
+                        />
                         {message.text && (
                           <p className="text-sm leading-7 break-words whitespace-pre-wrap text-[#46523f]">
                             {message.text}
                           </p>
                         )}
+                        {message.result && <ChatResult result={message.result} />}
                       </div>
                     </div>
                   )}
                 </div>
               ))}
+              {savedScreening &&
+                !activeMessages?.some(
+                  (message) => message.result?.message === savedScreening.message,
+                ) && (
+                  <section className="mb-7 rounded-2xl border border-[#e3e7de] p-4">
+                    <h2 className="text-sm font-semibold">Hasil skrining tersimpan</h2>
+                    <ChatResult result={savedScreening} showMessage />
+                  </section>
+                )}
               {pendingInteraction && (
                 <ChatQuestions
                   key={pendingInteraction.id}
                   interaction={pendingInteraction}
-                  disabled={!selectedCat}
+                  disabled={!canChat || busy}
                   onAnswer={answer}
                 />
               )}
@@ -400,15 +397,27 @@ export function ChatPage({
 
         <div className="shrink-0 bg-[#fffefa] px-5 pt-3 pb-4 sm:px-8 sm:pb-5">
           <div className="mx-auto w-full max-w-[720px]">
+            {busy && (
+              <p role="status" className="mb-2 text-xs text-[#737a70]">
+                Menunggu respons...
+              </p>
+            )}
+            {pendingInteraction && (
+              <p className="mb-2 text-xs text-[#737a70]">
+                Lengkapi pertanyaan di atas. Jika ada gejala darurat baru, tulis langsung di bawah.
+              </p>
+            )}
             <ChatComposer
-              key={`${activeId ?? "new"}-${suggestion.key}`}
+              key={suggestion.key}
               initialMessage={suggestion.text}
               onSend={send}
-              disabled={!selectedCat || Boolean(pendingInteraction)}
+              disabled={!canChat || busy || Boolean(activeId && !history.data)}
               placeholder={
                 selectedCat
                   ? `Ceritakan tentang ${selectedCat.name}...`
-                  : "Pilih kucingmu untuk mulai bercerita..."
+                  : canChat
+                    ? "Tanya kesehatan kucing..."
+                    : "Pilih kucingmu untuk mulai bercerita..."
               }
               catName={selectedCat?.name}
             />

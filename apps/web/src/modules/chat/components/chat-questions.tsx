@@ -56,7 +56,7 @@ export function ChatQuestions({
             <textarea
               aria-label={question.text}
               required={!question.choices?.length}
-              maxLength={4000}
+              maxLength={2000}
               rows={2}
               value={
                 question.choices?.some((choice) => choice.value === answers[question.id])

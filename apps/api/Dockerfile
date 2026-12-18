@@ -24,6 +24,7 @@ RUN pnpm install --frozen-lockfile --filter @anvia/api... --filter @anvia/db...
 COPY packages/db packages/db
 COPY packages/env packages/env
 COPY packages/shared packages/shared
+COPY packages/agents packages/agents
 COPY apps/api apps/api
 
 RUN pnpm --filter @anvia/db exec prisma generate \

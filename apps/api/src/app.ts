@@ -9,6 +9,11 @@ export const app = new Hono();
 
 app.use("*", secureHeaders());
 
+app.use("/v1/*", async (c, next) => {
+  c.header("Cache-Control", "no-store");
+  await next();
+});
+
 app.use(
   "/v1/*",
   rateLimit({

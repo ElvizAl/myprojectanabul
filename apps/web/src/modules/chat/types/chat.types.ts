@@ -1,3 +1,5 @@
+import type { PublicResultData } from "@anvia/shared";
+
 export type ChatConversation = {
   id: string;
   title: string;
@@ -26,6 +28,7 @@ export type ChatMessage = {
   role: "user" | "assistant";
   text: string;
   parts: ReadonlyArray<ChatMessagePart>;
+  result?: PublicResultData;
 };
 
 export type ChatInteractionQuestion = {
@@ -39,6 +42,7 @@ export type ChatInteractionRequest = {
   id: string;
   type: "tool-question";
   questions: ReadonlyArray<ChatInteractionQuestion>;
+  expiresAt?: string;
 };
 
 export type ChatInteractionResponse = {
