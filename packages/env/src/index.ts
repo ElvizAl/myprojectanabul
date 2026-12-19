@@ -16,6 +16,7 @@ export const envSchema = z.object({
   REDIS_URL: z.url({ protocol: /^rediss?$/ }).default("redis://localhost:6379"),
   QDRANT_URL: z.url().default("http://localhost:6333"),
   CHAT_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(5),
+  AGENT_PRODUCTION_BETA: z.enum(["true", "false"]).default("false"),
   LLM_BASE_URL: z.url().default("https://openrouter.ai/api/v1"),
   LLM_API_KEY: optionalSecret,
   LLM_MODEL: optionalSecret,

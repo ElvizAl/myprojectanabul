@@ -107,6 +107,8 @@ jobs:
 
           ssh -i ~/.ssh/deploy_key -o BatchMode=yes "${VPS_USER}@${VPS_HOST}" bash -s -- "$DEPLOY_SHA" "$API_IMAGE" "$WEB_IMAGE" <<'EOF'
           set -euo pipefail
+          # Parse the whole deployment block before running commands; no command may consume the SSH script as stdin.
+          {
           cd ~/anabulcare
 
           DEPLOY_SHA="$1"
@@ -122,9 +124,10 @@ jobs:
           docker compose -f compose.prod.yaml up -d --wait postgres redis qdrant
 
           if [ -d packages/db/prisma/migrations ] && [ -n "$(ls -A packages/db/prisma/migrations 2>/dev/null)" ]; then
-            docker compose -f compose.prod.yaml run --rm --no-deps -w /app/packages/db api ./node_modules/.bin/prisma migrate deploy
+            docker compose -f compose.prod.yaml run --rm -T --no-deps -w /app/packages/db api ./node_modules/.bin/prisma migrate deploy </dev/null
           fi
 
+          echo "Applying production containers for $DEPLOY_SHA"
           docker compose -f compose.prod.yaml up -d --no-build --remove-orphans --wait
 
           for service in api worker web; do
@@ -165,6 +168,8 @@ jobs:
 
           docker image prune -f
           docker compose -f compose.prod.yaml ps
+          echo "Deployment completed for $DEPLOY_SHA"
+          } </dev/null
           EOF
 
       - name: Verify live deployment

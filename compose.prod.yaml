@@ -28,6 +28,7 @@ services:
       - "3000"
     environment: &backend_environment
       NODE_ENV: production
+      AGENT_PRODUCTION_BETA: ${AGENT_PRODUCTION_BETA:-true}
       PORT: "3000"
       DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-anabulcare}}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
