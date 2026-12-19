@@ -26,6 +26,9 @@ ENV VITE_API_URL=$VITE_API_URL
 
 RUN pnpm --filter @anvia/web build
 
+ARG RELEASE_SHA=local
+RUN printf '%s\n' "$RELEASE_SHA" > apps/web/dist/release.txt
+
 FROM caddy:2-alpine AS runner
 
 COPY apps/web/Caddyfile /etc/caddy/Caddyfile

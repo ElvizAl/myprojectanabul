@@ -16,8 +16,12 @@ permissions:
 jobs:
   build-and-push:
     name: Build & Push Images
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    outputs:
+      api_image: ${{ steps.meta.outputs.api_image }}@${{ steps.api_build.outputs.digest }}
+      web_image: ${{ steps.meta.outputs.web_image }}@${{ steps.web_build.outputs.digest }}
 
     steps:
       - name: Checkout repository
@@ -41,6 +45,7 @@ jobs:
           echo "web_image=ghcr.io/${REPO_LOWER}-web" >> "$GITHUB_OUTPUT"
 
       - name: Build and push API image
+        id: api_build
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -53,11 +58,14 @@ jobs:
           cache-to: type=gha,mode=max,scope=api
 
       - name: Build and push Web image
+        id: web_build
         uses: docker/build-push-action@v6
         with:
           context: .
           file: apps/web/Dockerfile
           push: true
+          build-args: |
+            RELEASE_SHA=${{ github.sha }}
           tags: |
             ${{ steps.meta.outputs.web_image }}:latest
             ${{ steps.meta.outputs.web_image }}:${{ github.sha }}
@@ -78,6 +86,9 @@ jobs:
           VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPLOY_SHA: ${{ github.sha }}
+          API_IMAGE: ${{ needs.build-and-push.outputs.api_image }}
+          WEB_IMAGE: ${{ needs.build-and-push.outputs.web_image }}
         run: |
           set -euo pipefail
 
@@ -94,26 +105,56 @@ jobs:
 
           printf '%s\n' "$GHCR_TOKEN" | ssh -i ~/.ssh/deploy_key -o BatchMode=yes "${VPS_USER}@${VPS_HOST}" "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
 
-          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "${VPS_USER}@${VPS_HOST}" bash -s <<'EOF'
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "${VPS_USER}@${VPS_HOST}" bash -s -- "$DEPLOY_SHA" "$API_IMAGE" "$WEB_IMAGE" <<'EOF'
           set -euo pipefail
           cd ~/anabulcare
 
-          git fetch origin main
-          git reset --hard origin/main
+          DEPLOY_SHA="$1"
+          export API_IMAGE="$2" WEB_IMAGE="$3"
+          echo "Deploying revision $DEPLOY_SHA"
+          echo "API image: $API_IMAGE"
+          echo "Web image: $WEB_IMAGE"
 
-          docker compose -f compose.prod.yaml pull api web
+          git fetch origin main
+          git reset --hard "$DEPLOY_SHA"
+
+          docker compose -f compose.prod.yaml pull api web worker
           docker compose -f compose.prod.yaml up -d --wait postgres redis qdrant
 
           if [ -d packages/db/prisma/migrations ] && [ -n "$(ls -A packages/db/prisma/migrations 2>/dev/null)" ]; then
             docker compose -f compose.prod.yaml run --rm --no-deps -w /app/packages/db api ./node_modules/.bin/prisma migrate deploy
           fi
 
-          docker compose -f compose.prod.yaml up -d --no-build --remove-orphans
+          docker compose -f compose.prod.yaml up -d --no-build --remove-orphans --wait
+
+          for service in api worker web; do
+            container_id=$(docker compose -f compose.prod.yaml ps -q "$service")
+            expected_ref="$API_IMAGE"
+            if [ "$service" = web ]; then expected_ref="$WEB_IMAGE"; fi
+            expected_id=$(docker image inspect --format '{{.Id}}' "$expected_ref")
+            running_id=$(docker inspect --format '{{.Image}}' "$container_id")
+            if [ "$running_id" != "$expected_id" ]; then
+              echo "Image mismatch for $service" >&2
+              exit 1
+            fi
+          done
+
           docker image prune -f
           docker compose -f compose.prod.yaml ps
           EOF
 
       - name: Verify live deployment
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
         run: |
-          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors https://anabulcare.my.id/ >/dev/null
+          for attempt in $(seq 1 10); do
+            live_sha=$(curl -fsS --max-time 10 -H 'Cache-Control: no-cache' "https://anabulcare.my.id/release.txt?revision=$DEPLOY_SHA" || true)
+            if [ "$live_sha" = "$DEPLOY_SHA" ]; then break; fi
+            sleep 3
+          done
+          if [ "$live_sha" != "$DEPLOY_SHA" ]; then
+            echo "Live frontend is not serving revision $DEPLOY_SHA" >&2
+            exit 1
+          fi
+          curl -fsS --retry 5 --retry-delay 3 --retry-all-errors https://anabulcare.my.id/chat >/dev/null
           curl -fsS --retry 5 --retry-delay 3 --retry-all-errors https://anabulcare.my.id/api/ | grep -q '"status":"ok"'
