@@ -139,6 +139,30 @@ jobs:
             fi
           done
 
+          # Check the artifact itself, then the HTTP service exposed by this VPS.
+          container_sha=$(docker compose -f compose.prod.yaml exec -T web cat /srv/release.txt)
+          if [ "$container_sha" != "$DEPLOY_SHA" ]; then
+            echo "Web container does not contain the expected release.txt" >&2
+            exit 1
+          fi
+          echo "Web container contains revision $container_sha"
+
+          local_sha=""
+          for attempt in $(seq 1 10); do
+            local_sha=$(curl -fsSL --max-time 10 \
+              --resolve 'anabulcare.my.id:80:127.0.0.1' \
+              --resolve 'anabulcare.my.id:443:127.0.0.1' \
+              "http://anabulcare.my.id/release.txt?revision=$DEPLOY_SHA" || true)
+            if [ "$local_sha" = "$DEPLOY_SHA" ]; then break; fi
+            sleep 3
+          done
+          if [ "$local_sha" != "$DEPLOY_SHA" ]; then
+            echo "The correct container exists, but the VPS local HTTP endpoint does not serve it." >&2
+            docker compose -f compose.prod.yaml ps
+            exit 1
+          fi
+          echo "VPS local HTTP endpoint serves revision $local_sha"
+
           docker image prune -f
           docker compose -f compose.prod.yaml ps
           EOF
@@ -153,7 +177,7 @@ jobs:
             sleep 3
           done
           if [ "$live_sha" != "$DEPLOY_SHA" ]; then
-            echo "Live frontend is not serving revision $DEPLOY_SHA" >&2
+            echo "Live frontend is not serving revision $DEPLOY_SHA; the container and VPS local HTTP checks passed. Check public DNS, reverse proxies, or another server." >&2
             exit 1
           fi
           curl -fsS --retry 5 --retry-delay 3 --retry-all-errors https://anabulcare.my.id/chat >/dev/null
