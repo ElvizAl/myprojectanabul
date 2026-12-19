@@ -10,6 +10,7 @@ import { agentService, withChatLock } from "../ai/runtime/agent.service";
 import { agentResponseSchema } from "@anvia/shared";
 import type { RunOptions } from "@anvia/shared";
 import { env } from "@anvia/env";
+import { assertAgentAccess } from "./agent-access";
 import { loadChatMemory, purgeChatMemory } from "../lib/memory";
 import { prisma } from "@anvia/db";
 import type {
@@ -50,9 +51,7 @@ type HistoryItem = {
 };
 
 export const assertAgentDevelopment = () => {
-  if (env.NODE_ENV === "production") {
-    throw new AppError("Agent is not ready for clinical use", 503);
-  }
+  assertAgentAccess(env);
 };
 
 export async function touchChatUpdatedAt(userId: string, chatId: string) {

@@ -423,7 +423,8 @@ export function ChatPage({
               catName={selectedCat?.name}
             />
             <p className="mt-3 text-center text-[10px] leading-5 text-[#9ba391]">
-              Informasi awal untuk si kecil. Diagnosis dan perawatan bersama dokter hewan.
+              Beta AI untuk edukasi dan skrining awal, bukan diagnosis. Konsultasikan dengan dokter
+              hewan.
             </p>
           </div>
         </div>
