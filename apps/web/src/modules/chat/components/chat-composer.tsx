@@ -1,107 +1,98 @@
-import { ArrowUp, PawPrint, Square } from "lucide-react";
-import { useForm, useWatch } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-
-const messageSchema = z.object({
-  message: z
-    .string()
-    .trim()
-    .min(1, "Tulis pesan terlebih dahulu.")
-    .max(4000, "Pesan maksimal 4.000 karakter."),
-});
-type MessageInput = z.infer<typeof messageSchema>;
+import { useLayoutEffect, useRef } from "react";
+import { ArrowUp, Square, X } from "lucide-react";
 
 export function ChatComposer({
-  onSend,
-  initialMessage = "",
-  disabled = false,
-  placeholder = "Ceritakan tentang si kecil...",
-  catName,
-  busy = false,
-  onStop,
+  value,
+  change,
+  send,
+  disabled,
+  busy,
+  stop,
+  editing,
+  reset,
+  children,
+  placeholder,
 }: {
-  onSend: (message: string) => Promise<boolean>;
-  initialMessage?: string;
-  disabled?: boolean;
-  placeholder?: string;
-  catName?: string;
-  busy?: boolean;
-  onStop?: () => void;
+  children: React.ReactNode;
+  value: string;
+  change: (value: string) => void;
+  send: () => void;
+  disabled: boolean;
+  busy: boolean;
+  stop?: () => void;
+  editing: boolean;
+  reset: () => void;
+  placeholder: string;
 }) {
-  const {
-    register,
-    control,
-    handleSubmit,
-    reset,
-    formState: { errors },
-  } = useForm<MessageInput>({
-    resolver: zodResolver(messageSchema),
-    defaultValues: { message: initialMessage },
-  });
-  const messageValue = useWatch({
-    control,
-    name: "message",
-    defaultValue: initialMessage,
-  });
-
-  async function handlerSendMessage(data: MessageInput) {
-    if (disabled) return;
-    if (await onSend(data.message)) reset({ message: "" });
-  }
-
+  const input = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = input.current;
+    if (el) {
+      el.style.height = "auto";
+      if (value) el.style.height = Math.min(176, el.scrollHeight) + "px";
+    }
+  }, [value]);
   return (
     <form
-      onSubmit={handleSubmit(handlerSendMessage)}
-      noValidate
-      className="rounded-[22px] border border-[#e1e6d7] bg-white p-3 shadow-[0_4px_24px_#3c4f3010] transition-shadow focus-within:border-[#9caf8e] focus-within:shadow-[0_4px_24px_#3c4f3018]"
+      className="ac-compose"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (value.trim() && !busy && !disabled) send();
+      }}
     >
+      {editing && (
+        <div className="ac-edit">
+          Kirim versi baru tanpa mengubah riwayat
+          <button type="button" className="ac-icon" onClick={reset} aria-label="Batal edit">
+            <X size={16} />
+          </button>
+        </div>
+      )}
       <textarea
-        {...register("message")}
-        disabled={disabled}
-        aria-label="Pesan untuk AnabulCare"
-        aria-invalid={!!errors.message}
-        aria-describedby={errors.message ? "message-error" : undefined}
-        rows={2}
+        id="ac-input"
+        ref={input}
+        aria-label="Pesan"
+        rows={1}
         maxLength={4000}
         placeholder={placeholder}
-        className="max-h-36 min-h-14 w-full resize-none bg-transparent px-2 py-1 text-sm leading-6 text-[#43513b] outline-none placeholder:text-[#a3aa98] disabled:cursor-not-allowed"
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-            event.preventDefault();
-            void handleSubmit(handlerSendMessage)();
+        value={value}
+        disabled={disabled}
+        onChange={(e) => change(e.target.value)}
+        onKeyDown={(e) => {
+          if (
+            e.key === "Enter" &&
+            !e.shiftKey &&
+            !e.nativeEvent.isComposing &&
+            window.matchMedia("(pointer: fine)").matches
+          ) {
+            e.preventDefault();
+            e.currentTarget.form?.requestSubmit();
           }
         }}
       />
-      {errors.message && (
-        <p id="message-error" role="alert" className="px-3 pb-2 text-xs text-red-700">
-          {errors.message.message}
-        </p>
-      )}
-      <div className="mt-1 flex items-center justify-between gap-3 px-1">
-        <span className="flex items-center gap-2 px-2 text-xs text-[#737a70]">
-          <PawPrint size={13} />
-          <span className="max-w-40 truncate text-[10px] text-[#919c85]">
-            {catName || "Teman cerita anabulmu"}
-          </span>
-        </span>
+      <div className="ac-controls">
+        {children}
+        <span>{value.length > 3500 ? value.length + " / 4000" : ""}</span>
         {busy ? (
           <button
+            key="stop"
+            className="ac-send"
             type="button"
-            onClick={onStop}
+            disabled={!stop}
+            onClick={stop}
+            title="Hentikan jawaban"
             aria-label="Hentikan jawaban"
-            className="flex size-9 items-center justify-center rounded-xl bg-[#e8edde] text-[#577447] hover:bg-[#dce5ce]"
           >
-            <Square size={13} fill="currentColor" />
+            <Square size={14} fill="currentColor" />
           </button>
         ) : (
           <button
-            type="submit"
-            disabled={disabled || !messageValue.trim()}
+            key="send"
+            className="ac-send"
             aria-label="Kirim pesan"
-            className="flex size-9 items-center justify-center rounded-xl bg-[#587649] text-white transition hover:bg-[#456237] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#718567] disabled:bg-[#edf0e6] disabled:text-[#b5bea8]"
+            disabled={disabled || !value.trim()}
           >
-            <ArrowUp size={18} />
+            <ArrowUp size={21} strokeWidth={2.3} />
           </button>
         )}
       </div>

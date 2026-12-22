@@ -1,45 +1,88 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
+import { StreamMarkdown } from "@anvia/react";
 import {
-  ArrowUpRight,
+  ArrowDown,
   Cat,
-  Check,
-  Heart,
+  ChevronDown,
+  Copy,
+  HeartPulse,
   Leaf,
   MessageCircle,
+  Moon,
   PanelLeft,
-  PawPrint,
+  Pencil,
   Plus,
+  RefreshCw,
+  Sun,
+  Utensils,
+  SquarePen,
 } from "lucide-react";
-import { Link } from "@tanstack/react-router";
-import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@anvia/ui/components/sheet";
-import type { ChatInteractionResponse } from "../types/chat.types";
-import { useChat } from "../hooks/use-chat";
+import { toast } from "sonner";
+import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@anvia/ui/components/sheet";
+import { useConsultation } from "../hooks/use-consultation";
 import { ChatComposer } from "../components/chat-composer";
 import { ChatQuestions } from "../components/chat-questions";
 import { ChatResult } from "../components/chat-result";
 import { ChatSidebar } from "../components/chat-sidebar";
 import { ToolActivity } from "../components/tool-activity";
+import "./chat.css";
 
-const topics = [
+const markdownComponents: React.ComponentProps<typeof StreamMarkdown>["components"] = {
+  img: () => null,
+  a: ({ href, children }) => (
+    <a href={href} target="_blank" rel="noreferrer">
+      {children}
+    </a>
+  ),
+};
+const ideas = [
+  { icon: HeartPulse, label: "Kenali gejala", text: "Apa saja tanda kucing sedang sakit?" },
   {
-    icon: Heart,
-    title: "Ada perubahan kebiasaan",
-    text: "Apa saja yang perlu dicatat saat kebiasaan kucing berubah?",
-    color: "text-[#a17b55]",
+    icon: Utensils,
+    label: "Makanan & nutrisi",
+    text: "Bagaimana memilih makanan yang sesuai untuk kucing?",
   },
-  {
-    icon: Leaf,
-    title: "Tanya perawatan harian",
-    text: "Bantu saya menyusun rutinitas perawatan kucing.",
-    color: "text-[#718567]",
-  },
-  {
-    icon: Cat,
-    title: "Kenali profil si kecil",
-    text: "Informasi apa yang perlu saya isi di profil kucing?",
-    color: "text-[#687e93]",
-  },
+  { icon: Leaf, label: "Perawatan harian", text: "Bantu susun rutinitas perawatan harian kucing." },
 ];
+
+function WelcomeCat() {
+  return (
+    <svg
+      className="ac-art"
+      viewBox="0 0 156 86"
+      fill="none"
+      aria-hidden="true"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <g stroke="#d4a05b" strokeWidth="2">
+        <path d="M19 37q0 7-6 7 6 0 6 7 0-7 6-7-6 0-6-7Z" fill="#ffd58c" />
+        <path d="M137 15q0 9-7 9 7 0 7 9 0-9 7-9-7 0-7-9Z" fill="#ffd58c" />
+      </g>
+      <g stroke="currentColor" strokeWidth="2.4">
+        <path
+          fill="#fff7e5"
+          d="M39 69Q30 58 37 39L39 13Q40 5 47 9L67 23Q78 20 90 23L109 9Q116 5 117 14L119 40Q126 57 116 69Z"
+        />
+        <path
+          d="M42 34 44 15 60 26Q49 27 42 34M96 26 112 15 114 34Q106 27 96 26"
+          fill="#edaf83"
+          stroke="none"
+        />
+        <path d="M67 24q2 10 6 10l3-11h5l3 11q4 0 6-10" fill="#e7aa62" stroke="none" />
+        <path d="M54 48q4-6 9 0m30 0q4-6 9 0M72 55q3 5 6 0 3 5 6 0m-8-4h4l-2 2Z" />
+        <path d="m40 51-12-3m12 9-12 2m88-8 12-3m-12 9 12 2M13 70h130" />
+        <path
+          d="M44 72q0-11 11-11t11 11q0 8-11 8t-11-8Zm46 0q0-11 11-11t11 11q0 8-11 8t-11-8Z"
+          fill="#fff7e5"
+        />
+        <path d="M52 79v-4m6 4v-4m40 4v-4m6 4v-4" strokeWidth="1.6" />
+        <path d="M49 55h7m44 0h7" stroke="#efaf8d" strokeWidth="4" />
+      </g>
+    </svg>
+  );
+}
 
 export function ChatPage({
   name,
@@ -50,384 +93,382 @@ export function ChatPage({
   onSignOut,
 }: {
   name: string;
-  userId?: string;
+  userId: string;
   cats: Array<{ id: string; name: string; photoUrl?: string }>;
   catsLoading: boolean;
   onRetryCats?: () => void;
   onSignOut?: () => void | Promise<void>;
 }) {
-  const [sidebar, setSidebar] = useState(true);
-  const [mobile, setMobile] = useState(false);
-  const { activeId, conversations, history, busy, select, run } = useChat(userId);
-  const [selectedCatId, setSelectedCatId] = useState<string | null>(null);
-  const [generalChat, setGeneralChat] = useState(false);
-  const [suggestion, setSuggestion] = useState({ text: "", key: 0 });
-  const bottom = useRef<HTMLDivElement>(null);
-  const active = conversations.data?.find((item) => item.id === activeId);
-  const selectedCat = cats.find((cat) => cat.id === (active ? active.catId : selectedCatId));
-  const activeMessages = history.data?.messages;
-  const pendingInteraction = history.data?.pending;
-  const savedScreening = history.data?.screening;
-  const canChat = Boolean(selectedCat || (active ? active.catId === null : generalChat));
-
+  const [sidebar, setSidebar] = useState(true),
+    [mobile, setMobile] = useState(false);
+  const [dark, setDark] = useState(() => localStorage.getItem("ac-theme") === "dark");
+  const [catId, setCatId] = useState<string | null>(null);
+  const [value, setValue] = useState(""),
+    [editing, setEditing] = useState(false);
+  const [away, setAway] = useState(false);
+  const scroll = useRef<HTMLDivElement>(null);
+  const picker = useRef<HTMLDetailsElement>(null);
+  const { activeId, conversations, history, busy, changing, select, run, change, stop } =
+    useConsultation(userId);
+  const active = conversations.data?.find((c) => c.id === activeId);
+  const chosen = activeId ? active?.catId : catId;
+  const selected = cats.find((c) => c.id === chosen);
+  const profile = selected?.name ?? active?.catName;
+  const messages = history.data?.messages;
+  const pending = history.data?.pending;
+  const saved = history.data?.screening;
+  const locked = busy || changing;
+  const disabled = locked || !!pending || !!(activeId && (!active || !history.data));
+  const stick = useRef(true);
+  const bottom = useCallback(() => {
+    const el = scroll.current;
+    if (el) el.scrollTop = el.scrollHeight;
+    stick.current = true;
+    setAway(false);
+  }, []);
   useEffect(() => {
-    if (!activeMessages && !pendingInteraction) return;
-    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [activeMessages, pendingInteraction]);
-
-  function selectChat(id: string | null) {
-    if (busy) return;
+    const log = scroll.current?.firstElementChild;
+    if (!activeId || !log) return;
+    const observer = new ResizeObserver(() => {
+      if (stick.current) bottom();
+    });
+    observer.observe(log);
+    return () => observer.disconnect();
+  }, [activeId, bottom]);
+  function reset() {
+    setValue("");
+    setEditing(false);
+  }
+  function choose(id: string | null, profileId: string | null = null) {
+    if (locked) return;
     select(id);
-    if (!id) {
-      setSelectedCatId(null);
-      setGeneralChat(false);
-    }
-    setSuggestion((prev) => ({ text: "", key: prev.key + 1 }));
+    setCatId(profileId);
+    reset();
     setMobile(false);
+    bottom();
+    if (picker.current) picker.current.open = false;
   }
-
-  function send(message: string) {
-    if (!canChat || (activeId && !history.data)) {
-      return Promise.resolve(false);
+  function draft(text: string, edit = false) {
+    setValue(text);
+    setEditing(edit);
+    document.getElementById("ac-input")?.focus();
+  }
+  async function send(text: string, fromDraft = true) {
+    if (disabled || !text.trim()) return;
+    bottom();
+    const oldEdit = editing;
+    if (fromDraft) reset();
+    const ok = await run({ message: text.trim(), catId: chosen ?? undefined });
+    if (!ok && fromDraft) {
+      setValue((current) => current || text);
+      setEditing(oldEdit);
     }
-    return run({ message, catId: selectedCat?.id });
   }
-
-  async function answer(response: ChatInteractionResponse) {
-    if (pendingInteraction) await run({ interactionId: pendingInteraction.id, response });
-  }
-
-  const sidebarProps = {
+  const sideProps = {
     name,
     conversations: conversations.data ?? [],
     activeId,
-    onSelect: selectChat,
-    onNew: () => selectChat(null),
-    onSignOut,
-    loadingId: history.isFetching ? activeId : null,
-    disabled: busy,
+    disabled: locked,
     loading: conversations.isPending,
+    onSelect: choose,
     onRetry: conversations.isError ? () => void conversations.refetch() : undefined,
+    onSignOut,
+    onChange: async (id: string, title?: string) => {
+      const ok = await change(id, title);
+      if (ok && title === undefined && id === activeId) {
+        reset();
+        setCatId(null);
+        setMobile(false);
+      }
+      return ok;
+    },
   };
-
+  const theme = dark ? "ac ac-dark" : "ac";
+  const composer = (
+    <ChatComposer
+      value={value}
+      change={setValue}
+      editing={editing}
+      reset={reset}
+      send={() => void send(value)}
+      disabled={disabled && !busy}
+      busy={busy}
+      stop={stop}
+      placeholder={
+        profile ? "Ceritakan kondisi " + profile + "…" : "Tanya apa saja tentang kucingmu…"
+      }
+    >
+      <details
+        className="ac-picker"
+        ref={picker}
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") e.currentTarget.open = false;
+        }}
+      >
+        <summary title="Pilih profil konsultasi">
+          {selected?.photoUrl ? (
+            <img src={selected.photoUrl} alt="" />
+          ) : profile ? (
+            <Cat size={16} />
+          ) : (
+            <MessageCircle size={16} />
+          )}
+          <span>{profile ?? "Konsultasi umum"}</span>
+          <ChevronDown size={14} />
+        </summary>
+        <div>
+          {activeId && <small>Ganti profil untuk chat baru</small>}
+          <button
+            type="button"
+            disabled={locked}
+            aria-pressed={!chosen}
+            onClick={() => {
+              if (activeId) choose(null);
+              else {
+                setCatId(null);
+                if (picker.current) picker.current.open = false;
+              }
+            }}
+          >
+            <MessageCircle size={16} />
+            Konsultasi umum
+          </button>
+          {catsLoading && <small>Memuat profil…</small>}
+          {onRetryCats && (
+            <button type="button" onClick={onRetryCats}>
+              Coba muat profil lagi
+            </button>
+          )}
+          {cats.map((c) => (
+            <button
+              key={c.id}
+              disabled={locked}
+              type="button"
+              aria-pressed={chosen === c.id}
+              onClick={() => {
+                if (!activeId) {
+                  setCatId(c.id);
+                  if (picker.current) picker.current.open = false;
+                } else choose(null, c.id);
+              }}
+            >
+              {c.photoUrl ? <img src={c.photoUrl} alt="" /> : <Cat size={16} />}
+              {c.name}
+            </button>
+          ))}
+          <Link to="/cats">
+            <Plus size={16} />
+            Tambah kucing
+          </Link>
+        </div>
+      </details>
+    </ChatComposer>
+  );
   return (
-    <div className="flex h-dvh overflow-hidden bg-[#fafbf8] font-sans text-[#263e32] selection:bg-[#dce6d4] [&_button]:transition-colors [&_button]:focus-visible:outline-2 [&_button]:focus-visible:outline-offset-4 [&_button]:focus-visible:outline-[#7b916e]">
+    <div className={theme + " ac-shell"}>
       {sidebar && (
-        <aside className="hidden w-[252px] shrink-0 border-r border-[#e3e7de] lg:block">
-          <ChatSidebar {...sidebarProps} onClose={() => setSidebar(false)} />
+        <aside>
+          <ChatSidebar {...sideProps} onClose={() => setSidebar(false)} />
         </aside>
       )}
       <Sheet open={mobile} onOpenChange={setMobile}>
         <SheetContent
           side="left"
-          className="w-[280px] gap-0 border-[#e3e7de] bg-[#f1f3ed] p-0 text-[#263e32] [&>button]:hidden"
+          className={theme + " w-[290px] gap-0 border-0 p-0 [&>button]:hidden"}
         >
-          <SheetTitle className="sr-only">Navigasi AnabulCare</SheetTitle>
-          <SheetDescription className="sr-only">Percakapan dan profil kucing</SheetDescription>
-          <ChatSidebar {...sidebarProps} onClose={() => setMobile(false)} />
+          <SheetTitle className="sr-only">Navigasi</SheetTitle>
+          <SheetDescription className="sr-only">Riwayat dan profil</SheetDescription>
+          <ChatSidebar {...sideProps} onClose={() => setMobile(false)} />
         </SheetContent>
       </Sheet>
-      <main className="flex min-w-0 flex-1 flex-col bg-[#fffefa]">
-        <header className="flex h-[72px] shrink-0 items-center justify-between gap-3 border-b border-[#eceee6] px-4 sm:px-7">
-          <div className="flex min-w-0 items-center gap-3">
+      <main>
+        <header>
+          <button
+            className="ac-icon ac-mobile"
+            aria-label="Buka navigasi"
+            onClick={() => setMobile(true)}
+          >
+            <PanelLeft size={20} />
+          </button>
+          {!sidebar && (
             <button
-              aria-label="Buka navigasi"
-              onClick={() => setMobile(true)}
-              className="rounded-xl p-2 text-[#788273] hover:bg-[#f0f3eb] lg:hidden"
+              className="ac-icon ac-desktop"
+              aria-label="Buka sidebar"
+              onClick={() => setSidebar(true)}
             >
               <PanelLeft size={19} />
             </button>
-            {!sidebar && (
-              <button
-                aria-label="Buka sidebar"
-                onClick={() => setSidebar(true)}
-                className="hidden rounded-xl p-2 text-[#788273] hover:bg-[#f0f3eb] lg:block"
-              >
-                <PanelLeft size={19} />
-              </button>
-            )}
-            <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#edf2e7] text-[#728666]">
-              {selectedCat?.photoUrl ? (
-                <img src={selectedCat.photoUrl} alt="" className="size-full object-cover" />
-              ) : (
-                <MessageCircle size={17} aria-hidden="true" />
-              )}
-            </span>
-            <div className="min-w-0">
-              <h1 className="truncate text-sm font-semibold">
-                {active
-                  ? active.catName
-                    ? `Cerita ${active.catName}`
-                    : "Tanya kesehatan umum"
-                  : "Ruang cerita"}
-              </h1>
-              <p className="mt-0.5 text-[11px] text-[#899181]">Teman memahami si kecil</p>
-            </div>
-          </div>
-          <Link
-            to="/cats"
-            aria-label="Kucingku"
-            className="flex shrink-0 items-center gap-2 rounded-xl border border-[#e4e8dd] px-3 py-2 text-xs text-[#61715b] hover:bg-[#f1f4ed]"
+          )}
+          <h1>
+            {active?.title ?? <span className={sidebar ? "ac-mobile-title" : ""}>AnabulCare</span>}
+          </h1>
+          <button
+            className="ac-icon"
+            title={dark ? "Mode terang" : "Mode gelap"}
+            aria-label={dark ? "Mode terang" : "Mode gelap"}
+            onClick={() => {
+              localStorage.setItem("ac-theme", dark ? "light" : "dark");
+              setDark(!dark);
+            }}
           >
-            <Cat size={15} />
-            <span className="hidden sm:inline">Kucingku</span>
-            <ArrowUpRight size={13} />
-          </Link>
+            {dark ? <Sun size={19} /> : <Moon size={18} />}
+          </button>
+          <button
+            className="ac-icon"
+            disabled={locked}
+            title="Chat baru"
+            aria-label="Chat baru"
+            onClick={() => choose(null)}
+          >
+            <SquarePen size={18} />
+          </button>
         </header>
-
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 sm:px-8">
-          {!active ? (
-            <div className="mx-auto flex min-h-full max-w-[680px] flex-col justify-center py-4 sm:py-4">
-              <div className="mb-3 flex items-center justify-center gap-3">
-                <div className="relative flex size-11 items-center justify-center rounded-2xl bg-[#edf2e5] text-[#718666]">
-                  <Cat size={25} strokeWidth={1.35} aria-hidden="true" />
-                  <span className="absolute -right-2 -bottom-1 flex size-5 items-center justify-center rounded-full border-2 border-[#fffefa] bg-[#efdfcd] text-[#a27e55]">
-                    <Heart size={9} fill="currentColor" aria-hidden="true" />
-                  </span>
-                </div>
-                <p className="text-xs text-[#8a9283]">
-                  Hai, {name.split(" ")[0]} <span aria-hidden="true">🐾</span>
-                </p>
-              </div>
-              <h2 className="text-center font-heading text-[28px] leading-[1.2] font-medium tracking-[-1px] sm:text-[36px]">
-                Cerita kecil,
-                <br />
-                <span className="font-serif text-[#7b8e6e] italic">perhatian sepenuh hati.</span>
+        {!activeId ? (
+          <div className="ac-empty">
+            <div className="ac-width">
+              <WelcomeCat />
+              <h2>
+                {profile ? "Ada apa dengan " + profile + "?" : "Apa yang ingin kamu tanyakan?"}
               </h2>
-              <p className="mx-auto mt-3 max-w-md text-center text-[13px] leading-6 text-[#899080]">
-                Pilih kucingmu dan ceritakan apa yang berubah hari ini.
-              </p>
-
-              <div className="mt-5 rounded-[20px] border border-[#e7eadf] bg-[#f8f9f3] p-3 sm:p-4">
-                <div className="mb-2 flex items-center justify-between gap-3">
-                  <p
-                    id="cat-selection-label"
-                    className="text-[11px] font-semibold tracking-[0.04em] text-[#7c8771]"
-                  >
-                    TEMAN CERITA HARI INI
-                  </p>
-                  <Link
-                    to="/cats"
-                    className="flex items-center gap-1 text-[11px] text-[#7b8e6e] hover:text-[#284f3d]"
-                  >
-                    <Plus size={12} />
-                    Tambah kucing
-                  </Link>
-                </div>
-                {cats.length ? (
-                  <div
-                    role="group"
-                    aria-labelledby="cat-selection-label"
-                    className="grid gap-2 sm:grid-cols-2"
-                  >
-                    {cats.map((cat) => (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        aria-pressed={selectedCatId === cat.id}
-                        onClick={() => {
-                          setSelectedCatId(cat.id);
-                          setGeneralChat(false);
-                        }}
-                        className={`flex min-w-0 items-center gap-3 rounded-2xl border px-3 py-2 text-left text-sm ${
-                          selectedCatId === cat.id
-                            ? "border-[#98ad86] bg-[#e7eddf] text-[#365531]"
-                            : "border-[#e3e7db] bg-[#fffefa] text-[#7a8471] hover:border-[#b6c3aa]"
-                        }`}
-                      >
-                        <span
-                          className={`flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-xl ${
-                            selectedCatId === cat.id ? "bg-[#d7e2cb]" : "bg-[#f0f1e9]"
-                          }`}
-                        >
-                          {cat.photoUrl ? (
-                            <img src={cat.photoUrl} alt="" className="size-full object-cover" />
-                          ) : (
-                            <Cat size={20} strokeWidth={1.5} aria-hidden="true" />
-                          )}
-                        </span>
-                        <span className="min-w-0 flex-1 break-words">{cat.name}</span>
-                        {selectedCatId === cat.id && (
-                          <Check size={16} className="shrink-0" aria-hidden="true" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                ) : catsLoading ? (
-                  <p role="status" className="text-xs text-[#737a70]">
-                    Memuat profil kucing...
-                  </p>
-                ) : onRetryCats ? (
-                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#737a70]">
-                    <p role="alert">Profil kucing gagal dimuat.</p>
-                    <button type="button" className="font-medium underline" onClick={onRetryCats}>
-                      Coba lagi
-                    </button>
-                  </div>
-                ) : (
-                  <p className="text-xs leading-6 text-[#8a9280]">
-                    Belum ada teman kecil di sini.{" "}
-                    <Link
-                      to="/cats"
-                      className="font-medium text-[#527047] underline underline-offset-4"
-                    >
-                      Tambahkan profil kucingmu
-                    </Link>{" "}
-                    untuk memulai.
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                aria-pressed={generalChat}
-                onClick={() => {
-                  setSelectedCatId(null);
-                  setGeneralChat(true);
-                }}
-                className={`mt-3 rounded-xl border px-4 py-3 text-sm text-[#52684a] ${generalChat ? "border-[#98ad86] bg-[#e7eddf]" : "border-[#e3e7db] bg-[#fffefa]"}`}
-              >
-                Tanya kesehatan umum tanpa profil kucing
-              </button>
-              <div className="mt-3 grid gap-2 sm:grid-cols-3">
-                {topics.map((topic) => (
-                  <button
-                    key={topic.title}
-                    disabled={!canChat}
-                    onClick={() =>
-                      setSuggestion((prev) => ({
-                        text: topic.text,
-                        key: prev.key + 1,
-                      }))
-                    }
-                    className="flex items-center gap-2.5 rounded-xl border border-[#e8ebe1] bg-white px-3 py-3 text-left text-[11px] leading-5 text-[#77836b] hover:border-[#b6c3aa] hover:bg-[#f7f9f1] disabled:opacity-45"
-                  >
-                    <topic.icon size={15} className={`shrink-0 ${topic.color}`} />
-                    <span>{topic.title}</span>
-                    <ArrowUpRight size={12} className="ml-auto shrink-0 opacity-50" />
+              {composer}
+              <div className="ac-ideas">
+                {ideas.map(({ label, icon: Icon, text }) => (
+                  <button key={label} disabled={locked} onClick={() => draft(text)}>
+                    <Icon size={16} />
+                    {label}
                   </button>
                 ))}
               </div>
             </div>
-          ) : (
-            <div className="mx-auto max-w-[720px] py-7 sm:py-10">
-              <div className="mb-8 flex items-center justify-between gap-3 border-b border-[#eceee6] pb-4">
-                <div className="flex min-w-0 items-center gap-2 text-xs text-[#89917f]">
-                  <PawPrint size={14} />
-                  <span className="truncate">
-                    {selectedCat ? `Bersama ${selectedCat.name}` : "Riwayat percakapan"}
-                  </span>
-                </div>
-                <button
-                  onClick={() => selectChat(null)}
-                  disabled={busy}
-                  className="shrink-0 text-[11px] text-[#7b8e6e] hover:text-[#284f3d] disabled:opacity-50"
-                >
-                  Ganti kucing →
-                </button>
-              </div>
-              {active.catId !== null && !selectedCat && (
-                <p className="mb-6 rounded-xl bg-[#f7f0e5] px-4 py-3 text-xs leading-6 text-[#9a805b]">
-                  Profil kucing tidak tersedia. Riwayat ini tetap bisa dibaca; mulai chat baru untuk
-                  melanjutkan.
-                </p>
-              )}
-              {history.isPending && <p role="status">Memuat riwayat chat...</p>}
-              {history.isError && (
-                <div role="alert" className="mb-4 text-sm">
-                  Riwayat chat gagal dimuat.{" "}
-                  <button
-                    type="button"
-                    className="underline"
-                    onClick={() => void history.refetch()}
-                  >
-                    Coba lagi
-                  </button>
-                </div>
-              )}
-              {activeMessages?.map((message) => (
-                <div key={message.id} className="mb-7 sm:mb-9">
-                  {message.role === "user" ? (
-                    <div className="ml-auto max-w-[88%] rounded-[22px] rounded-br-md bg-[#eaf0e2] px-5 py-3.5 text-sm leading-7 break-words whitespace-pre-wrap text-[#41573a]">
-                      {message.text}
-                    </div>
-                  ) : (
-                    <div className="flex items-start gap-3 sm:gap-4">
-                      <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-xl bg-[#f0f3e9] text-[#7b8e6e]">
-                        <PawPrint size={17} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="mb-2 text-[11px] font-medium text-[#8a9580]">AnabulCare</p>
-                        <ToolActivity
-                          parts={message.parts}
-                          waiting={
-                            Boolean(pendingInteraction) && activeMessages?.at(-1)?.id === message.id
-                          }
-                        />
-                        {message.text && (
-                          <p className="text-sm leading-7 break-words whitespace-pre-wrap text-[#46523f]">
-                            {message.text}
-                          </p>
-                        )}
-                        {message.result && <ChatResult result={message.result} />}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ))}
-              {savedScreening &&
-                !activeMessages?.some(
-                  (message) => message.result?.message === savedScreening.message,
-                ) && (
-                  <section className="mb-7 rounded-2xl border border-[#e3e7de] p-4">
-                    <h2 className="text-sm font-semibold">Hasil skrining tersimpan</h2>
-                    <ChatResult result={savedScreening} showMessage />
-                  </section>
-                )}
-              {pendingInteraction && (
-                <ChatQuestions
-                  key={pendingInteraction.id}
-                  interaction={pendingInteraction}
-                  disabled={!canChat || busy}
-                  onAnswer={answer}
-                />
-              )}
-              <div ref={bottom} />
-            </div>
-          )}
-        </div>
-
-        <div className="shrink-0 bg-[#fffefa] px-5 pt-3 pb-4 sm:px-8 sm:pb-5">
-          <div className="mx-auto w-full max-w-[720px]">
-            {busy && (
-              <p role="status" className="mb-2 text-xs text-[#737a70]">
-                Menunggu respons...
-              </p>
-            )}
-            {pendingInteraction && (
-              <p className="mb-2 text-xs text-[#737a70]">
-                Lengkapi pertanyaan di atas. Jika ada gejala darurat baru, tulis langsung di bawah.
-              </p>
-            )}
-            <ChatComposer
-              key={suggestion.key}
-              initialMessage={suggestion.text}
-              onSend={send}
-              disabled={!canChat || busy || Boolean(activeId && !history.data)}
-              placeholder={
-                selectedCat
-                  ? `Ceritakan tentang ${selectedCat.name}...`
-                  : canChat
-                    ? "Tanya kesehatan kucing..."
-                    : "Pilih kucingmu untuk mulai bercerita..."
-              }
-              catName={selectedCat?.name}
-            />
-            <p className="mt-3 text-center text-[10px] leading-5 text-[#9ba391]">
-              Beta AI untuk edukasi dan skrining awal, bukan diagnosis. Konsultasikan dengan dokter
-              hewan.
-            </p>
           </div>
-        </div>
+        ) : (
+          <>
+            <div
+              className="ac-scroll"
+              ref={scroll}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 96;
+                setAway(!stick.current);
+              }}
+            >
+              <div className="ac-width ac-log">
+                {history.isPending ? (
+                  <p role="status">Memuat chat…</p>
+                ) : history.isError ? (
+                  <button onClick={() => void history.refetch()}>
+                    Chat gagal dimuat. Coba lagi
+                  </button>
+                ) : !messages?.length && !busy ? (
+                  <p>Kirim pesan untuk memulai.</p>
+                ) : null}
+                {messages?.map((m, i) => {
+                  const user = m.role === "user",
+                    prev = messages[i - 1];
+                  const live = busy && i === messages.length - 1 && !user && !m.result;
+                  return (
+                    <article key={m.id} className={user ? "ac-user" : "ac-assistant"}>
+                      {!user && <ToolActivity parts={m.parts} />}
+                      {m.text &&
+                        (user ? (
+                          <div className="ac-bubble">{m.text}</div>
+                        ) : (
+                          <StreamMarkdown
+                            className="ac-md"
+                            content={m.text}
+                            components={markdownComponents}
+                          />
+                        ))}
+                      {m.result && <ChatResult result={m.result} />}
+                      {!live && m.text && (
+                        <div className="ac-actions">
+                          <button
+                            className="ac-icon"
+                            aria-label="Salin pesan"
+                            title="Salin"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(m.text);
+                                toast.success("Pesan disalin");
+                              } catch {
+                                toast.error("Tidak bisa menyalin pesan");
+                              }
+                            }}
+                          >
+                            <Copy size={15} />
+                          </button>
+                          {user ? (
+                            <button
+                              className="ac-icon"
+                              disabled={disabled}
+                              title="Edit sebagai pesan baru"
+                              aria-label="Edit sebagai pesan baru"
+                              onClick={() => draft(m.text, true)}
+                            >
+                              <Pencil size={15} />
+                            </button>
+                          ) : (
+                            prev?.role === "user" &&
+                            i === messages.length - 1 && (
+                              <button
+                                className="ac-icon"
+                                disabled={disabled}
+                                aria-label="Tanyakan ulang"
+                                title="Tanyakan ulang sebagai pesan baru"
+                                onClick={() => void send(prev.text, false)}
+                              >
+                                <RefreshCw size={15} />
+                              </button>
+                            )
+                          )}
+                        </div>
+                      )}
+                    </article>
+                  );
+                })}
+                {busy && (
+                  <div role="status" className="ac-dots" aria-label="Menyiapkan jawaban">
+                    <i />
+                    <i />
+                    <i />
+                  </div>
+                )}
+                {saved && !messages?.some((m) => m.result?.message === saved.message) && (
+                  <ChatResult result={saved} showMessage />
+                )}
+                {pending && (
+                  <ChatQuestions
+                    key={pending.id}
+                    interaction={pending}
+                    disabled={locked}
+                    onAnswer={async (response) => {
+                      bottom();
+                      await run({ interactionId: pending.id, response });
+                    }}
+                  />
+                )}
+              </div>
+            </div>
+            <div className="ac-width ac-bottom">
+              {away && (
+                <button className="ac-down" aria-label="Ke pesan terakhir" onClick={bottom}>
+                  <ArrowDown size={17} />
+                </button>
+              )}
+              {pending && !busy ? (
+                <button className="ac-pending" onClick={bottom}>
+                  Lengkapi pertanyaan di atas
+                </button>
+              ) : (
+                composer
+              )}
+            </div>
+          </>
+        )}
+        <footer>AI bisa keliru. Konsultasikan kondisi kucingmu dengan dokter hewan.</footer>
       </main>
     </div>
   );

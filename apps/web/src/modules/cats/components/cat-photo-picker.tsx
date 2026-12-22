@@ -1,5 +1,5 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { Cat, Check } from "lucide-react";
+import { Camera, Cat, Check } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@anvia/ui/components/button";
 import { catPhotos } from "../cat-photos";
@@ -25,17 +25,20 @@ export function CatPhotoPicker({
     >
       <Dialog.Trigger
         disabled={disabled}
-        render={<Button variant="outline" size="sm" className="mt-4 rounded-xl" />}
+        render={
+          <Button variant="outline" size="sm" className="mt-4 h-10 rounded-full bg-white px-4" />
+        }
       >
+        <Camera size={16} />
         {photoId ? "Ganti foto" : "Pilih foto"}
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm" />
-        <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border border-[#e1e5d9] bg-[#fcfbf7] p-5 text-[#253e32] shadow-xl outline-none sm:p-6">
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-[#103326]/35 backdrop-blur-sm" />
+        <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border border-[#e1e5d9] bg-[#ffffff] p-5 text-[#193e30] shadow-xl outline-none sm:p-6">
           <Dialog.Title className="font-heading text-xl font-semibold break-words">
             Pilih foto untuk {catName}
           </Dialog.Title>
-          <Dialog.Description className="mt-1 text-sm text-[#737a70]">
+          <Dialog.Description className="mt-1 text-sm text-[#53695e]">
             Pilihan disimpan di browser ini.
           </Dialog.Description>
           <fieldset className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
@@ -66,9 +69,13 @@ export function CatPhotoPicker({
             ))}
           </fieldset>
           <div className="mt-5 flex justify-end gap-2">
-            <Dialog.Close render={<Button variant="outline" />}>Batal</Dialog.Close>
+            <Dialog.Close render={<Button variant="outline" className="rounded-full" />}>
+              Batal
+            </Dialog.Close>
             <Dialog.Close
-              render={<Button className="bg-[#284f3d] text-white" />}
+              render={
+                <Button className="rounded-full bg-[#205440] text-white hover:bg-[#193e30]" />
+              }
               onClick={() => onSave(draft)}
             >
               Simpan foto

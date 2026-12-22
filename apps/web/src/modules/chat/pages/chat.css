@@ -1,0 +1,713 @@
+.ac {
+  --paper: #fff;
+  --soft: #f6f8f5;
+  --ink: #202e28;
+  --dim: #68746e;
+  --edge: #e0e6e1;
+  --tint: #e7efe9;
+  --green: #2e604c;
+  --send: #255b47;
+  --shade: 0 5px 24px #142d2110, 0 1px 4px #142d2107;
+  color: var(--ink);
+  font:
+    14px/1.5 "Inter Variable",
+    sans-serif;
+  letter-spacing: -0.015em;
+  background: var(--paper);
+}
+.ac-dark {
+  color-scheme: dark;
+  --paper: #19221f;
+  --soft: #131b18;
+  --ink: #edf3ef;
+  --dim: #a8b9b1;
+  --edge: #374640;
+  --tint: #2c4037;
+  --green: #b1d8c1;
+  --send: #427e64;
+  --shade: 0 6px 25px #0002;
+}
+.ac-shell {
+  display: flex;
+  height: 100dvh;
+  overflow: hidden;
+}
+.ac button,
+.ac summary {
+  cursor: pointer;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.ac button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.ac :is(button, a, summary):focus-visible {
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+.ac summary {
+  list-style: none;
+}
+.ac summary::-webkit-details-marker {
+  display: none;
+}
+.ac :is(nav, .ac-scroll, .ac-picker > div, textarea) {
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+.ac svg {
+  flex: none;
+}
+.ac-icon,
+.ac-down,
+.ac-send,
+.ac-logo,
+.ac-account > span {
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 10px;
+  display: inline-grid;
+  place-items: center;
+  color: var(--dim);
+}
+.ac-icon:hover:not(:disabled),
+.ac-cats:hover,
+.ac-row:hover,
+.ac-row[data-current="true"],
+.ac-options button:hover,
+.ac-picker :is(button, a):hover,
+.ac-picker button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--ink);
+}
+.ac-shell > aside {
+  width: 264px;
+  flex: none;
+}
+.ac-side {
+  background: var(--soft);
+  border-right: 1px solid var(--edge);
+  padding: 0 13px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.ac-brand,
+.ac-brand a,
+.ac-new,
+.ac-search,
+.ac-row,
+.ac-account,
+.ac-cats,
+.ac-options button,
+.ac dialog h2,
+.ac header,
+.ac-ideas button,
+.ac-controls,
+.ac-picker :is(summary, button, a),
+.ac-edit,
+.ac-tools summary,
+.ac-tools > div,
+.ac-sources summary,
+.ac-source {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ac-brand {
+  justify-content: space-between;
+  padding: 0 1px 0 6px;
+  height: 73px;
+  flex: none;
+}
+.ac-brand a {
+  font:
+    700 19px "Figtree Variable",
+    sans-serif;
+  letter-spacing: -0.65px;
+}
+.ac-logo {
+  background: var(--send);
+  color: white;
+  width: 31px;
+  height: 31px;
+}
+.ac-new,
+.ac-search,
+.ac-cats {
+  padding: 11px 13px;
+  gap: 12px;
+  border-radius: 12px;
+  font-weight: 500;
+  font-size: 13.5px;
+}
+.ac-new {
+  background: var(--green);
+  color: var(--paper);
+  margin: 5px 1px 7px;
+}
+.ac-new:hover {
+  filter: brightness(1.1);
+}
+.ac-search {
+  color: var(--dim);
+  border: 1px solid transparent;
+}
+.ac-search:focus-within {
+  border-color: var(--edge);
+  background: var(--paper);
+}
+.ac-search input {
+  width: 100%;
+  outline: 0;
+  color: var(--ink);
+}
+.ac input::placeholder,
+.ac textarea::placeholder {
+  color: var(--dim);
+}
+.ac-side nav {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding: 8px 0 16px;
+}
+.ac-side small,
+.ac-side h3,
+.ac-picker small {
+  display: block;
+  font-size: 12px;
+  color: var(--dim);
+  padding: 14px 12px 7px;
+}
+.ac-side h3 {
+  font-weight: 550;
+}
+.ac-row {
+  flex-wrap: wrap;
+  gap: 0;
+  border-radius: 10px;
+  font-size: 13px;
+  margin: 2px 0;
+}
+.ac-row > button:first-child,
+.ac-account strong,
+.ac header h1,
+.ac-picker summary span {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  text-align: left;
+}
+.ac-row > button:first-child {
+  padding: 10px 0 10px 12px;
+}
+.ac-row > .ac-icon {
+  opacity: 0;
+}
+.ac-row:is(:hover, :focus-within, [data-current="true"]) > .ac-icon {
+  opacity: 1;
+}
+.ac-options {
+  margin: 0 5px 6px;
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  padding: 4px;
+}
+.ac-options button {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 7px;
+}
+.ac-danger {
+  color: #d15454;
+}
+.ac-account {
+  border-top: 1px solid var(--edge);
+  padding: 15px 4px 17px 8px;
+  margin-top: 8px;
+}
+.ac-account strong {
+  font-weight: 550;
+  font-size: 13px;
+}
+.ac-account > span {
+  background: #f2ddbf;
+  color: #7e532d;
+  border-radius: 50%;
+  font-weight: 600;
+}
+.ac dialog {
+  margin: auto;
+  width: min(380px, 90vw);
+  color: var(--ink);
+  background: var(--paper);
+  padding: 22px;
+  border-radius: 18px;
+  box-shadow: var(--shade);
+}
+.ac dialog::backdrop {
+  background: #101d1966;
+}
+.ac dialog h2 {
+  justify-content: space-between;
+  font-weight: 600;
+  font-size: 18px;
+  margin-bottom: 15px;
+}
+.ac dialog input {
+  padding: 10px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  width: 100%;
+}
+.ac dialog p {
+  overflow-wrap: anywhere;
+}
+.ac dialog footer {
+  margin-top: 20px;
+  display: flex;
+  justify-content: end;
+  gap: 12px;
+}
+.ac dialog footer button {
+  padding: 8px 16px;
+  border-radius: 24px;
+}
+.ac-delete,
+.ac-save {
+  background: #b53939;
+  color: white;
+}
+.ac-save {
+  background: var(--send);
+}
+.ac-shell > main {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  flex: 1;
+}
+.ac header {
+  padding: 0 23px;
+  height: 68px;
+  flex: none;
+  gap: 5px;
+}
+.ac header h1 {
+  font:
+    600 17px "Figtree Variable",
+    sans-serif;
+  letter-spacing: -0.4px;
+  padding: 0 6px;
+}
+.ac-mobile {
+  display: none;
+}
+.ac-width {
+  width: min(748px, calc(100% - 48px));
+  margin-inline: auto;
+}
+.ac-empty {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 24px 0 9vh;
+}
+.ac-empty > .ac-width {
+  margin-block: auto;
+  text-align: center;
+}
+.ac-art {
+  width: 135px;
+  display: block;
+  margin: 0 auto 15px;
+  color: #335748;
+}
+.ac-dark .ac-art {
+  color: #638571;
+}
+.ac-empty h2 {
+  font:
+    600 clamp(26px, 3vw, 35px)/1.22 "Figtree Variable",
+    sans-serif;
+  letter-spacing: -0.037em;
+  margin: 0 auto 29px;
+  overflow-wrap: anywhere;
+}
+.ac-compose {
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  border-radius: 25px;
+  padding: 17px 15px 12px;
+  box-shadow: var(--shade);
+  text-align: left;
+  transition: border-color 0.2s;
+}
+.ac-compose:focus-within {
+  border-color: #8ab29d;
+}
+.ac-compose textarea {
+  display: block;
+  width: 100%;
+  padding: 0 6px;
+  resize: none;
+  font-size: 16px;
+  line-height: 24px;
+  outline: 0;
+  min-height: 28px;
+  background: none;
+}
+.ac-empty textarea {
+  min-height: 45px;
+}
+.ac-controls {
+  margin-top: 10px;
+  justify-content: space-between;
+}
+.ac-controls > span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--dim);
+}
+.ac-send {
+  width: 37px;
+  height: 37px;
+  border-radius: 50%;
+  color: white;
+  background: var(--send);
+}
+.ac .ac-send:disabled {
+  opacity: 1;
+  background: var(--tint);
+  color: var(--dim);
+}
+.ac-picker {
+  position: relative;
+  max-width: 65%;
+  min-width: 0;
+}
+.ac-picker summary,
+.ac-sources summary,
+.ac-ideas button,
+.ac-pending {
+  font-size: 13px;
+  border: 1px solid var(--edge);
+  border-radius: 24px;
+  gap: 8px;
+  padding: 8px 14px;
+  color: var(--green);
+  font-weight: 500;
+}
+.ac-picker summary,
+.ac-sources summary {
+  padding: 7px 11px;
+  background: var(--soft);
+  font-size: 12.5px;
+}
+.ac-picker img {
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.ac-picker > div {
+  position: absolute;
+  z-index: 5;
+  background: var(--paper);
+  padding: 6px;
+  bottom: calc(100% + 10px);
+  left: 0;
+  max-height: min(290px, 38dvh);
+  overflow: auto;
+  width: min(260px, 75vw);
+  border-radius: 15px;
+  border: 1px solid var(--edge);
+  box-shadow: var(--shade);
+}
+.ac-picker :is(button, a) {
+  padding: 10px;
+  width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+  border-radius: 10px;
+  font-size: 13px;
+}
+.ac-ideas {
+  display: flex;
+  gap: 9px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 23px;
+}
+.ac-ideas button {
+  color: var(--ink);
+  font-weight: 400;
+}
+.ac-ideas button:hover,
+.ac-picker summary:hover,
+.ac-sources summary:hover {
+  background: var(--soft);
+}
+.ac-ideas button svg {
+  color: #c27b66;
+}
+.ac-ideas button:nth-child(2) svg {
+  color: #bf8b3e;
+}
+.ac-ideas button:last-child svg {
+  color: #579174;
+}
+.ac-shell > main > footer {
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--dim);
+  padding: 12px 18px 15px;
+}
+.ac-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.ac-log {
+  padding: 28px 0 50px;
+  overflow-wrap: anywhere;
+  font-size: 15.5px;
+  line-height: 1.74;
+}
+.ac-log article {
+  margin-bottom: 21px;
+}
+.ac-user {
+  display: flex;
+  align-items: end;
+  flex-direction: column;
+}
+.ac-bubble {
+  background: var(--tint);
+  padding: 11px 18px;
+  border-radius: 21px;
+  max-width: 82%;
+  white-space: pre-wrap;
+}
+.ac-actions {
+  display: flex;
+  gap: 1px;
+  margin-top: 5px;
+}
+.ac-actions .ac-icon {
+  height: 28px;
+  width: 29px;
+}
+.ac-user .ac-actions {
+  opacity: 0;
+}
+.ac-user:is(:hover, :focus-within) .ac-actions {
+  opacity: 1;
+}
+.ac-md :is(p, ul, ol, blockquote, pre, table) {
+  margin: 0.55em 0;
+}
+.ac-md :is(h1, h2, h3, h4) {
+  font-weight: 650;
+  font-size: 1.1em;
+  margin-top: 1em;
+}
+.ac-md ul {
+  list-style: disc;
+  padding-left: 1.4em;
+}
+.ac-md ol {
+  list-style: decimal;
+  padding-left: 1.4em;
+}
+.ac-md a,
+.ac-source {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ac-md pre,
+.ac-md code {
+  background: var(--soft);
+  border-radius: 7px;
+  padding: 0.15em 0.3em;
+}
+.ac-md pre,
+.ac-md table {
+  display: block;
+  padding: 10px;
+  overflow: auto;
+}
+.ac-md :is(td, th) {
+  border: 1px solid var(--edge);
+  padding: 5px 10px;
+}
+.ac-md blockquote {
+  padding-left: 12px;
+  border-left: 3px solid var(--edge);
+}
+.ac-edit,
+.ac-tools > div {
+  justify-content: space-between;
+  color: var(--dim);
+  font-size: 12px;
+}
+.ac-tools {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.ac-tools summary,
+.ac-sources summary {
+  width: fit-content;
+}
+.ac-tools > div {
+  border-left: 2px solid var(--edge);
+  padding: 4px 12px;
+  max-width: 340px;
+}
+.ac-tools[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.ac-source {
+  padding: 9px 10px;
+  font-size: 13px;
+}
+.ac-sources[open] ul {
+  padding: 6px;
+  background: var(--soft);
+  border-radius: 12px;
+}
+.ac-bottom {
+  position: relative;
+  text-align: center;
+}
+.ac-down {
+  position: absolute;
+  bottom: calc(100% + 13px);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: var(--shade);
+}
+.ac-dots {
+  display: flex;
+  gap: 4px;
+}
+.ac-dots i {
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  animation: ac-pulse 1.1s ease-in-out infinite alternate;
+}
+.ac-dots i:nth-child(2) {
+  animation-delay: 0.18s;
+}
+.ac-dots i:last-child {
+  animation-delay: 0.36s;
+}
+@keyframes ac-pulse {
+  from {
+    opacity: 0.3;
+    transform: translateY(1px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+.ac-dark .ac-log :is(form, section, div, p, h3, legend, label, textarea, span)[class*="text-[#"] {
+  color: var(--ink);
+}
+.ac-dark .ac-log :is(form, section, div, label, textarea)[class*="bg-"] {
+  background: var(--tint);
+  color: var(--ink);
+  border-color: var(--edge);
+}
+.ac-dark .ac-log [role="alert"] {
+  border-left: 4px solid #ff9785 !important;
+}
+@media (max-width: 950px) {
+  .ac-shell > aside,
+  .ac-desktop {
+    display: none;
+  }
+  .ac-mobile {
+    display: grid;
+  }
+  .ac header {
+    padding: 0 12px;
+    height: 58px;
+  }
+}
+@media (max-width: 600px) {
+  .ac-width {
+    width: calc(100% - 28px);
+  }
+  .ac-empty {
+    padding-bottom: 5vh;
+  }
+  .ac-empty h2 {
+    max-width: 310px;
+    margin-bottom: 23px;
+  }
+  .ac-art {
+    width: 117px;
+  }
+  .ac-ideas {
+    gap: 7px;
+    margin-top: 18px;
+  }
+  .ac-ideas button {
+    font-size: 12px;
+    padding: 7px 10px;
+  }
+  .ac-log {
+    font-size: 15px;
+    padding-top: 16px;
+  }
+  .ac-compose {
+    padding: 14px 11px 10px;
+    border-radius: 21px;
+  }
+  .ac-shell > main > footer {
+    font-size: 10px;
+  }
+  .ac-picker summary {
+    font-size: 12px;
+  }
+  .ac-bubble {
+    max-width: 90%;
+  }
+}
+@media (hover: none) {
+  .ac-row > .ac-icon,
+  .ac-user .ac-actions {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ac-dots i {
+    animation: none;
+  }
+}
+
+@media (min-width: 951px) {
+  .ac-mobile-title {
+    display: none;
+  }
+}

@@ -54,7 +54,7 @@ export function CatForm({ initialValues, onSave, onCancel, onSavingChange }: Pro
             id="cat-name"
             required
             maxLength={100}
-            className="h-12 rounded-xl border-[#dce1d4] bg-white"
+            className="h-12 rounded-xl border-[#d4e2da] bg-white"
             {...register("name")}
             aria-invalid={!!errors.name}
             aria-describedby="cat-name-error"
@@ -69,7 +69,7 @@ export function CatForm({ initialValues, onSave, onCancel, onSavingChange }: Pro
             id="cat-gender"
             {...register("gender")}
             aria-invalid={!!errors.gender}
-            className="h-12 w-full rounded-xl border border-[#dce1d4] bg-white px-3 text-sm"
+            className="h-12 w-full rounded-xl border border-[#d4e2da] bg-white px-3 text-sm"
             aria-describedby="cat-gender-error"
           >
             <option value="UNKNOWN">Belum diketahui</option>
@@ -81,12 +81,12 @@ export function CatForm({ initialValues, onSave, onCancel, onSavingChange }: Pro
           </p>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="cat-birth">Tanggal lahir (opsional)</Label>
+          <Label htmlFor="cat-birth">Tanggal lahir</Label>
           <Input
             id="cat-birth"
             type="date"
             max={catProfileToday()}
-            className="h-12 rounded-xl border-[#dce1d4] bg-white"
+            className="h-12 rounded-xl border-[#d4e2da] bg-white"
             {...register("birthDate")}
             aria-invalid={!!errors.birthDate}
             aria-describedby="cat-birth-error"
@@ -96,12 +96,12 @@ export function CatForm({ initialValues, onSave, onCancel, onSavingChange }: Pro
           </p>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="cat-breed">Ras (opsional)</Label>
+          <Label htmlFor="cat-breed">Ras</Label>
           <Input
             id="cat-breed"
             maxLength={100}
             aria-invalid={!!errors.breed}
-            className="h-12 rounded-xl border-[#dce1d4] bg-white"
+            className="h-12 rounded-xl border-[#d4e2da] bg-white"
             {...register("breed")}
             aria-describedby="cat-breed-error"
           />
@@ -110,7 +110,7 @@ export function CatForm({ initialValues, onSave, onCancel, onSavingChange }: Pro
           </p>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="cat-weight">Berat badan dalam kg (opsional)</Label>
+          <Label htmlFor="cat-weight">Berat badan (kg)</Label>
           <Input
             id="cat-weight"
             type="number"
@@ -121,7 +121,7 @@ export function CatForm({ initialValues, onSave, onCancel, onSavingChange }: Pro
             })}
             aria-invalid={!!errors.weight}
             aria-describedby="cat-weight-error"
-            className="h-12 rounded-xl border-[#dce1d4] bg-white"
+            className="h-12 rounded-xl border-[#d4e2da] bg-white"
           />
           <p id="cat-weight-error" className="text-sm text-destructive">
             {errors.weight?.message}
@@ -132,20 +132,20 @@ export function CatForm({ initialValues, onSave, onCancel, onSavingChange }: Pro
           <select
             id="cat-neutered"
             {...register("isNeutered")}
-            className="h-12 w-full rounded-xl border border-[#dce1d4] bg-white px-3 text-sm"
+            className="h-12 w-full rounded-xl border border-[#d4e2da] bg-white px-3 text-sm"
           >
             <option value="">Belum diketahui</option>
             <option value="yes">Sudah</option>
             <option value="no">Belum</option>
           </select>
         </div>
-        <div className="space-y-2">
+        <div className="space-y-2 sm:col-span-2">
           <Label htmlFor="cat-vaccine">Status vaksin</Label>
           <select
             id="cat-vaccine"
             {...register("vaccinationStatus")}
             aria-invalid={!!errors.vaccinationStatus}
-            className="h-12 w-full rounded-xl border border-[#dce1d4] bg-white px-3 text-sm"
+            className="h-12 w-full rounded-xl border border-[#d4e2da] bg-white px-3 text-sm"
             aria-describedby="cat-vaccine-error"
           >
             <option value="UNKNOWN">Belum diketahui</option>
@@ -158,14 +158,14 @@ export function CatForm({ initialValues, onSave, onCancel, onSavingChange }: Pro
           </p>
         </div>
         <div className="space-y-2 sm:col-span-2">
-          <Label htmlFor="cat-history">Riwayat kesehatan (opsional)</Label>
+          <Label htmlFor="cat-history">Riwayat kesehatan</Label>
           <textarea
             id="cat-history"
             {...register("medicalHistory")}
             rows={3}
             maxLength={5000}
             aria-invalid={!!errors.medicalHistory}
-            className="w-full rounded-xl border border-[#dce1d4] bg-white p-3 text-sm"
+            className="w-full rounded-xl border border-[#d4e2da] bg-white p-3 text-sm"
             aria-describedby="cat-history-error"
           />
           <p id="cat-history-error" className="text-sm text-destructive">
@@ -177,11 +177,17 @@ export function CatForm({ initialValues, onSave, onCancel, onSavingChange }: Pro
         <Button
           type="submit"
           disabled={isSubmitting}
-          className="h-11 rounded-xl bg-[#284f3d] px-5 text-white"
+          className="h-11 rounded-xl bg-[#205440] px-5 text-white"
         >
           {isSubmitting ? "Menyimpan..." : "Simpan profil"}
         </Button>
-        <Button type="button" variant="outline" disabled={isSubmitting} onClick={onCancel}>
+        <Button
+          type="button"
+          className="h-11 rounded-full px-5"
+          variant="outline"
+          disabled={isSubmitting}
+          onClick={onCancel}
+        >
           Batal
         </Button>
       </div>

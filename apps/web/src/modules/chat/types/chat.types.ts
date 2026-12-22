@@ -3,6 +3,7 @@ import type { PublicResultData } from "@anvia/shared";
 export type ChatConversation = {
   id: string;
   title: string;
+  updatedAt: string;
   catId: string | null;
   catName: string | null;
 };

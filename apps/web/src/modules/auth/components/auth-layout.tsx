@@ -1,66 +1,59 @@
 import { Link, Outlet } from "@tanstack/react-router";
-import { ArrowLeft, Heart, PawPrint } from "lucide-react";
+import { ArrowLeft, Cat } from "lucide-react";
 import type { ReactNode } from "react";
+import "./auth.css";
 
 export function AuthLayout({ children }: { children?: ReactNode } = {}) {
   return (
-    <main className="min-h-screen bg-[#fcfbf7] font-sans text-[#253e32] lg:grid lg:grid-cols-[1fr_1fr]">
-      <aside className="relative hidden min-h-screen overflow-hidden bg-[#e9ecdf] p-14 lg:flex lg:flex-col">
-        <Link to="/" className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-          <PawPrint />
+    <main className="auth-shell">
+      <aside className="auth-intro">
+        <Link to="/" className="auth-brand">
+          <span>
+            <Cat size={23} />
+          </span>
           AnabulCare
         </Link>
-
-        <div className="relative z-10 mt-16 max-w-md">
-          <span className="text-[10px] font-semibold tracking-[2px] text-[#718567]">
-            UNTUK SETIAP MEONG YANG BERARTI
-          </span>
-
-          <h2 className="mt-5 font-heading text-5xl leading-[1.1] tracking-tight">
-            Teman kecilmu.
-            <br />
-            <em className="font-serif font-normal text-[#718567]">Cerita besarmu.</em>
-          </h2>
-
-          <p className="mt-5 max-w-sm text-sm leading-7 text-[#737a70]">
-            Satu tempat untuk memulai perjalanan memahami kucing kesayanganmu.
-          </p>
+        <div className="auth-slogan">
+          Perhatian kecil,
+          <br />
+          <em>besar artinya.</em>
         </div>
-
-        <div className="relative mt-10 min-h-64 max-w-lg flex-1 overflow-hidden rounded-t-[160px] rounded-b-2xl">
+        <div className="auth-photo" aria-hidden="true">
           <img
-            src="/images/anabul-cat.jpg"
-            alt="Kucing oranye yang penasaran"
-            className="absolute inset-0 size-full object-cover object-[50%_40%]"
+            src="/images/home-tabby.webp"
+            alt=""
+            width="1536"
+            height="1024"
+            fetchPriority="high"
           />
-
-          <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/50 to-transparent p-7 pt-16 text-sm text-white">
-            <Heart className="mb-2 size-5" />
-            Karena sayang dimulai dari memahami.
-          </div>
+          <svg
+            className="auth-rays"
+            viewBox="0 0 70 54"
+            fill="none"
+            stroke="#df9945"
+            strokeWidth="5"
+            strokeLinecap="round"
+          >
+            <path d="M13 27 7 7M33 32 43 8M47 45 64 34" />
+          </svg>
+          <svg
+            className="auth-heart"
+            viewBox="0 0 92 82"
+            fill="none"
+            stroke="white"
+            strokeWidth="5"
+            strokeLinejoin="round"
+          >
+            <path d="M45 72C30 56 1 31 12 14 21 1 39 11 45 29 51 7 77 2 81 20 86 41 56 60 45 72Z" />
+          </svg>
         </div>
       </aside>
-
-      <section className="flex min-h-screen flex-col px-6 py-8 sm:px-12 lg:px-16">
-        <Link
-          to="/"
-          className="flex w-fit items-center gap-2 text-xs text-[#737a70] hover:text-[#284f3d]"
-        >
-          <ArrowLeft className="size-4" />
-          Kembali ke beranda
+      <section className="auth-main">
+        <Link className="auth-back" to="/">
+          <ArrowLeft size={16} />
+          Beranda
         </Link>
-
-        <div className="mx-auto flex w-full max-w-100 flex-1 flex-col justify-center py-12">
-          <div className="mb-7 flex size-12 items-center justify-center rounded-2xl bg-[#edf0e7] text-[#718567]">
-            <PawPrint className="size-6" />
-          </div>
-
-          {children ?? <Outlet />}
-        </div>
-
-        <p className="text-center text-[10px] text-[#909485]">
-          Dibuat dengan peduli, untuk kamu dan kucingmu.
-        </p>
+        <div className="auth-content">{children ?? <Outlet />}</div>
       </section>
     </main>
   );

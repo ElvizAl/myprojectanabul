@@ -2,11 +2,15 @@ import type { AgentOutcome } from "@anvia/core/agent";
 import { z } from "zod";
 
 import { createCatHealthAgent } from "../agents/cat-health.agent";
+import { createGetCatProfileTool } from "../tools/get-cat-profile.tool";
+import { answerCatName, isCatNameQuestion } from "./cat-name";
+import { createChatMemory } from "../../lib/memory";
 import type { AgentContext } from "../context/context.schema";
 import {
   buildTrustedResumeUserInput,
   canonicalizeConditions,
   createEmergencyResponse,
+  createEvidenceLedger,
   detectEmergency,
   detectEmergencyFromAnswers,
   isEmergencySignal,
@@ -159,6 +163,10 @@ export const agentService = {
   ) {
     switch (outcome.type) {
       case "blocked": {
+        console.info("[Agent Guardrail]", {
+          reason: outcome.reason,
+          evidenceCount: evidence.size(),
+        });
         if (outcome.reason === "potential_emergency") {
           const signals = extractEmergencySignals(outcome);
           return screeningResultService.recordEmergency(
@@ -326,6 +334,31 @@ export const agentService = {
 
       if (pending) {
         throw new AppError("Pending interaction exists", 409);
+      }
+
+      if (isCatNameQuestion(input)) {
+        options.signal?.throwIfAborted();
+        const tool = context.catId ? createGetCatProfileTool(context) : null;
+        const data = await answerCatName(tool, options.emit);
+        if (!validateStructuredOutput(data, createEvidenceLedger()).valid) {
+          return { type: "BLOCKED" as const, message: SAFE_BLOCKED_MESSAGE };
+        }
+        options.signal?.throwIfAborted();
+        await createChatMemory(userId, chatId).append({
+          scope: { userId, sessionId: chatId },
+          runId: crypto.randomUUID(),
+          turn: 1,
+          messages: [
+            { role: "user", content: input },
+            { role: "assistant", content: [{ type: "text", text: JSON.stringify(data) }] },
+          ],
+        });
+        return {
+          type: "TEXT" as const,
+          data,
+          references: [],
+          validatedForClinicalUse: false as const,
+        };
       }
 
       return withScreeningRun(context, async () => {

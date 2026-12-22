@@ -1,5 +1,5 @@
 import type { PublicResultData } from "@anvia/shared";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, BookOpen, ArrowUpRight, Globe } from "lucide-react";
 
 const urgencyLabels = {
   LOW: "Rendah",
@@ -80,20 +80,25 @@ export function ChatResult({
         <p className="text-xs text-[#89917f]">Hasil ini belum tersimpan pada riwayat skrining.</p>
       )}
       {result.references.some((reference) => reference.sources.length > 0) && (
-        <section>
-          <h3 className="text-xs font-semibold">Referensi</h3>
+        <details className="ac-sources">
+          <summary>
+            <BookOpen size={15} /> Sumber ·{" "}
+            {result.references.reduce((n, r) => n + r.sources.length, 0)}
+          </summary>
           <ul className="mt-1 space-y-1 text-xs">
             {result.references.flatMap((reference) =>
               reference.sources.map((source) => (
                 <li key={reference.diseaseId + source.url + source.name}>
-                  <a href={source.url} target="_blank" rel="noreferrer" className="underline">
+                  <a href={source.url} target="_blank" rel="noreferrer" className="ac-source">
+                    <Globe size={15} />
                     {source.name}
+                    <ArrowUpRight size={14} />
                   </a>
                 </li>
               )),
             )}
           </ul>
-        </section>
+        </details>
       )}
     </div>
   );

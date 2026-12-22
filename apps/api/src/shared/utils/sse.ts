@@ -197,9 +197,10 @@ export const createJobSSE = (c: Context, params: { jobId: string; afterId?: stri
           if (state === "completed") {
             await flushTailEvents();
             if (!ended && !isClosed()) {
-              const status = await emitOutcome(job.returnvalue?.outcome, (event) =>
-                writeEvent(event),
-              );
+              const status =
+                job.returnvalue?.status === "CANCELLED"
+                  ? "CANCELLED"
+                  : await emitOutcome(job.returnvalue?.outcome, (event) => writeEvent(event));
               await writeEvent({ type: "run_end", status });
             }
             break;

@@ -1,17 +1,35 @@
-import { Plus } from "lucide-react";
+import { ArrowRight, PawPrint, Plus } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { Button } from "@anvia/ui/components/button";
 
-export function CatEmptyState({ onCreate }: { onCreate: () => void }) {
+export function CatEmptyState({ onCreate }: { onCreate?: () => void }) {
   return (
-    <section className="rounded-3xl border border-dashed border-[#ccd5c3] bg-white p-8 sm:p-12">
-      <Plus className="mb-6 text-[#718567]" size={28} />
-      <h2 className="text-2xl font-semibold">Mulai cerita si kecil</h2>
-      <p className="mt-3 max-w-md text-sm leading-7 text-[#737a70]">
-        Tambahkan nama dan jenis kelamin kucingmu. Informasi lainnya bisa dilengkapi kapan saja.
-      </p>
-      <Button onClick={onCreate} className="mt-7 h-12 rounded-xl bg-[#284f3d] px-6 text-white">
-        Buat profil kucing <Plus size={16} />
-      </Button>
+    <section className="cats-welcome">
+      <div>
+        <span className="cats-label">
+          <PawPrint size={17} /> Kucingku
+        </span>
+        <h1>
+          {onCreate ? "Kenalkan" : "Kenali kucingmu"}{" "}
+          <em>{onCreate ? "si kecil." : "lebih dekat."}</em>
+        </h1>
+        <p>
+          {onCreate
+            ? "Mulai dengan nama kucingmu. Foto, berat badan, dan riwayat kesehatannya bisa kamu lengkapi nanti."
+            : "Masuk untuk mengelola profil, mencatat berat badan, dan menyimpan catatan kesehatan kucingmu."}
+        </p>
+        {onCreate ? (
+          <Button onClick={onCreate} className="cats-action">
+            <Plus />
+            Buat profil kucing
+          </Button>
+        ) : (
+          <Link to="/login" className="cats-action">
+            Masuk <ArrowRight size={17} />
+          </Link>
+        )}
+      </div>
+      <img src="/images/home-tabby.webp" alt="" />
     </section>
   );
 }

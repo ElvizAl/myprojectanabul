@@ -1,4 +1,4 @@
-import { Agent, createMiddleware } from "@anvia/core";
+import { Agent } from "@anvia/core";
 import { env } from "@anvia/env";
 
 import type { AgentContext } from "../context/context.schema";
@@ -9,11 +9,7 @@ import {
   createMedicalGuardrails,
 } from "../guardrails/index";
 import { CAT_HEALTH_INSTRUCTIONS } from "../prompts/cat-health.prompt";
-import {
-  detectEducationalAspect,
-  projectEducationalSearchOutput,
-  educationalResponseInstructions,
-} from "./educational-grounding";
+import { detectEducationalAspect, educationalResponseInstructions } from "./educational-grounding";
 export {
   detectEducationalAspect,
   projectEducationalSearchOutput,
@@ -28,31 +24,13 @@ import { createChatMemory } from "../../lib/memory";
 import { jsonObjectOutputMiddleware } from "../runtime/structured-output.middleware";
 import { reasoningEffortMiddleware } from "../runtime/reasoning.middleware";
 
-const PURE_GREETING_PATTERN =
-  /^(?:halo|hai|hi|hello|selamat\s+(?:pagi|siang|sore|malam)|permisi|terima\s+kasih|makasih|thanks?)[\s!.,?]*$/i;
-
-const GENERAL_INTRO_GREETING_PATTERN =
-  /^(?:halo|hai|hi|hello)\b[^?]{0,80}\b(?:bertanya|tanya)\b.*\bkesehatan\s+kucing\b[^?]*$/i;
-
-const SCREENING_ONBOARDING_PATTERN =
-  /\b(?:bagaimana|gimana|cara)\s+(?:memulai|mulai)\s+skrining\b/i;
-
-/**
- * Returns true when an educational-mode input should ground itself with a single
- * search_diseases call before generating a response (skipping pure greetings and onboarding).
- */
-export const shouldRequireEducationalSearch = (input: string): boolean => {
-  const normalized = input.normalize("NFKC").replace(/\s+/g, " ").trim();
-  if (normalized.length === 0) {
-    return false;
-  }
-
-  return !(
-    PURE_GREETING_PATTERN.test(normalized) ||
-    GENERAL_INTRO_GREETING_PATTERN.test(normalized) ||
-    SCREENING_ONBOARDING_PATTERN.test(normalized)
-  );
-};
+import {
+  educationalSearchMiddleware,
+  isEducationalFollowUp,
+  shouldRequireEducationalSearch,
+} from "./educational-search";
+import { diseaseStore } from "../../lib/qdrant";
+export { shouldRequireEducationalSearch } from "./educational-search";
 
 export const createCatHealthAgent = async (context: AgentContext, currentUserInput: string) => {
   const screening = context.screeningId ? await contextService.get(context) : null;
@@ -70,9 +48,12 @@ export const createCatHealthAgent = async (context: AgentContext, currentUserInp
   );
 
   const isEducationalMode = !context.catId || !context.screeningId || isTerminalScreening;
-  const enforceEducationalSearch =
-    isEducationalMode && shouldRequireEducationalSearch(currentUserInput);
+  const enforceEducationalSearch = shouldRequireEducationalSearch(
+    currentUserInput,
+    !isEducationalMode,
+  );
   const educationalAspect = detectEducationalAspect(currentUserInput);
+  const followUp = isEducationalFollowUp(currentUserInput);
 
   const agent = new Agent({
     id: aiConfig.agent.id,
@@ -83,7 +64,13 @@ export const createCatHealthAgent = async (context: AgentContext, currentUserInp
 
     instructions:
       CAT_HEALTH_INSTRUCTIONS +
-      (enforceEducationalSearch ? educationalResponseInstructions(educationalAspect) : ""),
+      (enforceEducationalSearch
+        ? (followUp
+            ? "\nThe user asks about the last discussed disease. Use the fresh search result only. If no subject is identified, ask for the disease name."
+            : "\nFor this educational question, search for the subject of the latest message only.") +
+          " Return TEXT with current search references. Do not continue the screening." +
+          educationalResponseInstructions(educationalAspect)
+        : ""),
 
     maxTurns: aiConfig.agent.maxTurns,
 
@@ -125,6 +112,7 @@ export const createCatHealthAgent = async (context: AgentContext, currentUserInp
           retrievedContextVersion: screening?.retrievedContextVersion ?? null,
 
           requiresCurrentEvidence: true,
+          educationalQuestion: enforceEducationalSearch,
         }),
       },
     ],
@@ -139,50 +127,16 @@ export const createCatHealthAgent = async (context: AgentContext, currentUserInp
       reasoningEffortMiddleware(env.LLM_REASONING_EFFORT),
       ...(enforceEducationalSearch
         ? [
-            createMiddleware({
-              onCompletionRequest({ turn, request }) {
-                if (request.tools.length === 0) {
-                  return undefined;
-                }
-
-                if (turn === 1 && evidence.size() === 0) {
-                  const searchOnlyTools = request.tools.filter(
-                    (tool) => tool.name === "search_diseases",
-                  );
-                  if (searchOnlyTools.length === 0) {
-                    return undefined;
+            educationalSearchMiddleware(
+              evidence,
+              educationalAspect,
+              followUp
+                ? async (id) => {
+                    const [row] = await diseaseStore.get({ documentIds: [String(id)] });
+                    return row?.document.id === id ? row.document.name : undefined;
                   }
-
-                  return {
-                    request: {
-                      ...request,
-                      tools: searchOnlyTools,
-                      toolChoice: "required",
-                      outputSchema: undefined,
-                    },
-                  };
-                }
-
-                if (evidence.size() > 0) {
-                  return {
-                    request: {
-                      ...request,
-                      toolChoice: "none",
-                    },
-                  };
-                }
-
-                return undefined;
-              },
-
-              onToolOutput({ toolName, result }) {
-                if (toolName !== "search_diseases") {
-                  return undefined;
-                }
-
-                return projectEducationalSearchOutput(result, educationalAspect);
-              },
-            }),
+                : undefined,
+            ),
           ]
         : []),
       ...(env.LLM_RESPONSE_FORMAT === "json_object" ? [jsonObjectOutputMiddleware] : []),
@@ -205,7 +159,13 @@ export const createCatHealthAgent = async (context: AgentContext, currentUserInp
           return;
         }
 
-        if (event.success && context.screeningId && !isTerminalScreening && evidence.size() > 0) {
+        if (
+          event.success &&
+          !enforceEducationalSearch &&
+          context.screeningId &&
+          !isTerminalScreening &&
+          evidence.size() > 0
+        ) {
           const version = evidence.getVersion();
           if (version !== null) {
             await contextService.markRetrieved(context, version);

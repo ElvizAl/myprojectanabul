@@ -1,4 +1,14 @@
-import { PawPrint, Heart, Loader2, Trash2 } from "lucide-react";
+import {
+  CalendarDays,
+  VenusAndMars,
+  Pencil,
+  Scale,
+  Syringe,
+  ShieldCheck,
+  Heart,
+  Loader2,
+  Trash2,
+} from "lucide-react";
 import { Button } from "@anvia/ui/components/button";
 import type { CatProfile } from "@anvia/shared";
 
@@ -15,6 +25,7 @@ type Props = {
   confirmDelete: boolean;
   deleting: boolean;
   setConfirmDelete: (open: boolean) => void;
+  onEdit: () => void;
   onDelete: () => Promise<void>;
 };
 
@@ -23,6 +34,7 @@ export function CatProfileDetails({
   confirmDelete,
   deleting,
   setConfirmDelete,
+  onEdit,
   onDelete,
 }: Props) {
   const birthday = profil.birthDate
@@ -32,58 +44,55 @@ export function CatProfileDetails({
       }).format(new Date(profil.birthDate))
     : "Belum diisi";
 
+  const fields = [
+    { icon: VenusAndMars, label: "Jenis kelamin", value: genderLabels[profil.gender] },
+    { icon: CalendarDays, label: "Tanggal lahir", value: birthday },
+    {
+      icon: Scale,
+      label: "Berat badan",
+      value: profil.weight === null ? "Belum diisi" : profil.weight.toLocaleString("id-ID") + " kg",
+    },
+    { icon: Syringe, label: "Vaksinasi", value: vaccinationLabels[profil.vaccinationStatus] },
+    {
+      icon: ShieldCheck,
+      label: "Status steril",
+      value: profil.isNeutered === null ? "Belum diketahui" : profil.isNeutered ? "Sudah" : "Belum",
+    },
+  ];
   return (
-    <section className="min-w-0 rounded-[24px] border border-[#e1e5d9] bg-[#fffefb] p-4 shadow-[0_6px_24px_#71856708] sm:p-5">
-      <div className="mb-4 flex items-center gap-2.5">
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[#edf0e5] text-[#718567]">
-          <PawPrint size={18} aria-hidden="true" />
-        </span>
-        <h2 className="min-w-0 font-heading text-base font-semibold break-words">
-          Tentang {profil.name}
-        </h2>
-      </div>
-      <dl className="grid grid-cols-2 gap-2.5 [&>div]:min-w-0 [&>div]:rounded-2xl [&>div]:bg-[#f5f6ef] [&>div]:px-3 [&>div]:py-2.5">
-        <div>
-          <dt className="text-xs text-[#737a70]">Jenis kelamin</dt>
-          <dd className="mt-1 text-xs font-medium">{genderLabels[profil.gender]}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-[#737a70]">Vaksinasi</dt>
-          <dd className="mt-1 text-xs font-medium">
-            {vaccinationLabels[profil.vaccinationStatus]}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-[#737a70]">Tanggal lahir</dt>
-          <dd className="mt-1 text-xs font-medium">{birthday}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-[#737a70]">Ras kucing</dt>
-          <dd className="mt-1 text-xs font-medium break-words">{profil.breed || "Belum diisi"}</dd>
-        </div>
-        <div>
-          <dt className="text-xs text-[#737a70]">Berat badan</dt>
-          <dd className="mt-1 text-xs font-medium">
-            {profil.weight === null ? "Belum diisi" : `${profil.weight.toLocaleString("id-ID")} kg`}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-xs text-[#737a70]">Status steril</dt>
-          <dd className="mt-1 text-xs font-medium">
-            {profil.isNeutered === null ? "Belum diketahui" : profil.isNeutered ? "Sudah" : "Belum"}
-          </dd>
-        </div>
+    <section className="cats-details">
+      <header>
+        <h2>Detail profil</h2>
+        <Button
+          variant="outline"
+          disabled={deleting || confirmDelete}
+          className="rounded-full px-4"
+          onClick={onEdit}
+        >
+          <Pencil size={15} />
+          Edit profil
+        </Button>
+      </header>
+      <dl>
+        {fields.map(({ icon: Icon, label, value }) => (
+          <div key={label}>
+            <dt>
+              <Icon size={18} aria-hidden="true" />
+              {label}
+            </dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
       </dl>
-      <div className="mt-3 rounded-2xl bg-[#fbf3e9] p-3">
-        <h3 className="flex items-center gap-1.5 text-xs font-medium text-[#8b755c]">
-          <Heart size={12} aria-hidden="true" /> Catatan kesehatan
+      <div className="cats-notes">
+        <h3>
+          <Heart size={17} aria-hidden="true" /> Catatan kesehatan
         </h3>
-        <p className="mt-1.5 text-xs leading-5 break-words whitespace-pre-wrap text-[#737a70]">
-          {profil.medicalHistory ||
-            "Belum ada catatan. Kamu bisa menambahkannya lewat Edit profil."}
+        <p>
+          {profil.medicalHistory || "Belum ada catatan. Pilih Edit profil untuk menambahkannya."}
         </p>
       </div>
-      <div className="mt-4 border-t border-[#edf0e7] pt-3">
+      <div className="mt-5">
         {confirmDelete ? (
           <div
             role="group"
@@ -94,7 +103,7 @@ export function CatProfileDetails({
             <p className="mt-2 text-xs leading-5 text-red-800">
               Data profil akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.
             </p>
-            <div className="mt-4 flex gap-3">
+            <div className="mt-4 flex flex-wrap gap-3">
               <Button variant="outline" disabled={deleting} onClick={() => setConfirmDelete(false)}>
                 Batal
               </Button>
@@ -111,7 +120,7 @@ export function CatProfileDetails({
         ) : (
           <button
             onClick={() => setConfirmDelete(true)}
-            className="flex items-center gap-2 text-xs text-red-700"
+            className="flex items-center gap-2 text-sm text-red-700 hover:underline"
           >
             <Trash2 size={14} /> Hapus profil
           </button>
