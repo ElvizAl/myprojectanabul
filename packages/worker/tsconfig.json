@@ -1,0 +1,30 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "skipLibCheck": true,
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "types": ["node"],
+    "typeRoots": [
+      "./node_modules/@types",
+      "../../node_modules/@types",
+      "../infra/node_modules/@types"
+    ],
+    "paths": {
+      "@anvia/infra/*": ["../infra/src/*"],
+      "@anvia/env": ["../env/src/index.ts"],
+      "@anvia/shared": ["../shared/src/index.ts"],
+      "bullmq": [
+        "./node_modules/bullmq",
+        "../infra/node_modules/bullmq",
+        "../infra/node_modules/bullmq/dist/cjs/index.js"
+      ]
+    }
+  },
+  "include": ["src"]
+}

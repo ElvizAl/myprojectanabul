@@ -1,5 +1,4 @@
 import { prisma } from "@anvia/db";
-import { deleteUserWithMemory } from "@anvia/agents/lib/memory";
 import { AppError } from "@anvia/shared";
 
 import type { UpdateUserInput, PaginationInput } from "@anvia/shared";
@@ -48,5 +47,7 @@ export const userService = {
     });
   },
 
-  delete: deleteUserWithMemory,
+  delete(id: string) {
+    return prisma.user.delete({ where: { id }, select: { id: true } });
+  },
 };

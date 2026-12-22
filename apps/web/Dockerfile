@@ -9,11 +9,12 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
-COPY packages/agents/package.json packages/agents/
+COPY packages/infra/package.json packages/infra/
 COPY packages/db/package.json packages/db/
 COPY packages/env/package.json packages/env/
 COPY packages/shared/package.json packages/shared/
 COPY packages/ui/package.json packages/ui/
+COPY packages/worker/package.json packages/worker/
 
 RUN pnpm install --frozen-lockfile --filter @anvia/web...
 

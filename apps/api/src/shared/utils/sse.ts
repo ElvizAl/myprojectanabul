@@ -1,246 +1,113 @@
 import type { Context } from "hono";
 import { streamSSE } from "hono/streaming";
+import { readJobStreamEvents } from "@anvia/infra/queue/chat-stream.store";
+import { getChatQueue } from "@anvia/infra/queue/chat.queue";
+import { consultationUnavailable } from "@anvia/infra/queue/processor";
+import {
+  mapStreamError,
+  parseSafeJobError,
+  type StreamErrorPayload,
+} from "@anvia/infra/streaming/stream.errors";
+import { emitOutcome } from "@anvia/infra/streaming/stream.events";
+import { chatStreamEventSchema, type ChatStreamEvent } from "@anvia/shared";
+import { queueConfig } from "@anvia/infra/config/queue";
+import { createBlockingRedisConnection } from "@anvia/infra/lib/redis";
 
-import { readJobStreamEvents } from "@anvia/agents/ai/queue/chat-stream.store";
-import { getChatQueue } from "@anvia/agents/ai/queue/chat.queue";
-import { mapStreamError, parseSafeJobError } from "@anvia/agents/ai/streaming/stream.errors";
-import { emitOutcome } from "@anvia/agents/ai/streaming/stream.events";
-import { chatStreamEventSchema, type ChatStreamEvent, type RunOptions } from "@anvia/shared";
-import { queueConfig } from "@anvia/agents/config/queue";
-import { createBlockingRedisConnection } from "@anvia/agents/lib/redis";
-import { AppError } from "@anvia/shared";
+type StreamJob = { jobId: string; afterId?: string };
 
-type StreamOperation = (options: RunOptions) => Promise<unknown>;
-
-export const createChatSSE = (c: Context, operation: StreamOperation) => {
+// The route checks ownership first. Without a processor, send a short SSE error
+// without opening Redis or submitting a job.
+export function createChatSSE(c: Context, job?: StreamJob) {
   const response = streamSSE(c, async (stream) => {
-    const controller = new AbortController();
+    const client = job ? createBlockingRedisConnection() : undefined;
+    const signal = c.req.raw.signal;
+    let ended = false;
+    let delivered = false;
     let sequence = 0;
-    let writeFailed = false;
-    let ended = false;
-
-    const abortRun = () => {
-      controller.abort();
+    const closed = () => ended || signal.aborted || stream.aborted || stream.closed;
+    const close = () => {
+      ended = true;
+      client?.disconnect();
     };
+    stream.onAbort(close);
+    signal.addEventListener("abort", close, { once: true });
 
-    stream.onAbort(abortRun);
-    c.req.raw.signal.addEventListener("abort", abortRun, { once: true });
-
-    const isClosed = () =>
-      writeFailed || controller.signal.aborted || stream.aborted || stream.closed;
-
-    const emit = async (event: ChatStreamEvent) => {
-      controller.signal.throwIfAborted();
-      if (writeFailed || stream.aborted || stream.closed) {
-        return;
-      }
-
-      if (event.type === "run_end") {
-        if (ended) return;
-        ended = true;
-      }
-
-      const validated = chatStreamEventSchema.parse(event);
-
-      try {
-        await stream.writeSSE({
-          id: String(++sequence),
-          event: validated.type,
-          data: JSON.stringify(validated),
-        });
-      } catch (writeError) {
-        writeFailed = true;
-        controller.abort();
-        throw writeError;
-      }
-    };
-
-    try {
-      await emit({ type: "run_start" });
-      const result = await operation({ signal: controller.signal, emit });
-      const status = await emitOutcome(result, emit);
-      await emit({ type: "run_end", status });
-    } catch (error) {
-      if (isClosed()) {
-        return;
-      }
-
-      console.error("[Chat Stream Error]", {
-        name: error instanceof Error ? error.name : "UnknownError",
-        ...(error instanceof AppError ? { statusCode: error.statusCode } : {}),
+    async function send(event: ChatStreamEvent, id?: string) {
+      if (closed()) return;
+      const data = chatStreamEventSchema.parse(event);
+      await stream.writeSSE({
+        id: job ? id : String(++sequence),
+        event: data.type,
+        data: JSON.stringify(data),
       });
-
-      const mapped = mapStreamError(error);
-      try {
-        await emit({
-          type: "error",
-          code: mapped.code,
-          message: mapped.message,
-        });
-        await emit({ type: "run_end", status: "FAILED" });
-      } catch {
-        writeFailed = true;
-      }
-    } finally {
-      c.req.raw.signal.removeEventListener("abort", abortRun);
+      if (data.type === "result" || data.type === "interaction" || data.type === "error")
+        delivered = true;
+      if (data.type === "run_end") ended = true;
     }
-  });
 
-  response.headers.set("Cache-Control", "no-cache, no-transform");
-  response.headers.set("X-Accel-Buffering", "no");
-
-  return response;
-};
-
-export const createJobSSE = (c: Context, params: { jobId: string; afterId?: string }) => {
-  const response = streamSSE(c, async (stream) => {
-    const sub = createBlockingRedisConnection();
-    let lastId = params.afterId && /^\d+-\d+$/.test(params.afterId) ? params.afterId : "0-0";
-    let closed = false;
-    let ended = false;
-
-    const abort = () => {
-      if (closed) return;
-      closed = true;
-      sub.disconnect();
-    };
-
-    stream.onAbort(abort);
-    c.req.raw.signal.addEventListener("abort", abort, { once: true });
-
-    const isClosed = () => closed || stream.aborted || stream.closed;
-
-    const writeEvent = async (event: ChatStreamEvent, eventId?: string) => {
-      if (isClosed()) return;
-
-      if (event.type === "run_end") {
-        if (ended) return;
-        ended = true;
-      }
-
-      const validated = chatStreamEventSchema.parse(event);
-
-      try {
-        await stream.writeSSE({
-          ...(eventId ? { id: eventId } : {}),
-          event: validated.type,
-          data: JSON.stringify(validated),
-        });
-      } catch (writeError) {
-        closed = true;
-        sub.disconnect();
-        throw writeError;
-      }
-    };
-
-    const flushTailEvents = async () => {
-      const tail = await readJobStreamEvents(sub, params.jobId, lastId);
-      for (const entry of tail) {
-        await writeEvent(entry.event, entry.id);
-        lastId = entry.id;
-        if (ended || isClosed()) break;
-      }
-    };
+    async function fail(error: StreamErrorPayload) {
+      await send({ type: "error", ...error });
+      await send({ type: "run_end", status: "FAILED" });
+    }
 
     try {
-      const isStreaming = () => !isClosed() && !ended;
-      while (isStreaming()) {
-        const entries = await readJobStreamEvents(
-          sub,
-          params.jobId,
-          lastId,
-          queueConfig.chat.streamBlockMs,
-        );
-
-        if (isClosed()) break;
-
-        for (const entry of entries) {
-          await writeEvent(entry.event, entry.id);
-          lastId = entry.id;
-          if (ended || isClosed()) break;
+      if (!job || !client) {
+        await send({ type: "run_start" });
+        consultationUnavailable();
+      }
+      const { jobId, afterId } = job;
+      let cursor = afterId && /^\d+-\d+$/.test(afterId) ? afterId : "0-0";
+      const read = async (blockMs?: number) => {
+        const entries = await readJobStreamEvents(client, jobId, cursor, blockMs);
+        for (const { event, id } of entries) {
+          if (closed()) break;
+          await send(event, id);
+          cursor = id;
         }
+        return entries.length;
+      };
 
-        if (isClosed() || ended) break;
-
-        if (entries.length === 0) {
-          const job = await getChatQueue().getJob(params.jobId);
-
-          if (!job) {
-            await flushTailEvents();
-            if (!ended && !isClosed()) {
-              await writeEvent({
-                type: "error",
-                code: "JOB_NOT_FOUND",
-                message: "Data pemrosesan konsultasi tidak ditemukan atau sudah kedaluwarsa.",
-              });
-              await writeEvent({ type: "run_end", status: "FAILED" });
-            }
-            break;
-          }
-
-          const state = await job.getState();
-
-          if (state === "failed") {
-            await flushTailEvents();
-            if (!ended && !isClosed()) {
-              const safeError = parseSafeJobError(job.failedReason);
-              await writeEvent({
-                type: "error",
-                code: safeError.code,
-                message: safeError.message,
-              });
-              await writeEvent({ type: "run_end", status: "FAILED" });
-            }
-            break;
-          }
-
-          if (state === "completed") {
-            await flushTailEvents();
-            if (!ended && !isClosed()) {
-              const status =
-                job.returnvalue?.status === "CANCELLED"
-                  ? "CANCELLED"
-                  : await emitOutcome(job.returnvalue?.outcome, (event) => writeEvent(event));
-              await writeEvent({ type: "run_end", status });
-            }
-            break;
-          }
-
+      while (!closed()) {
+        if (await read(queueConfig.chat.streamBlockMs)) continue;
+        if (closed()) break;
+        const queued = await getChatQueue().getJob(jobId);
+        const state = await queued?.getState();
+        if (queued && state !== "completed" && state !== "failed" && state !== "unknown") {
           await stream.write(": keepalive\n\n");
+          continue;
         }
+
+        // Drain events published between the blocking read and BullMQ's state change.
+        while (!closed() && (await read())) {
+          /* read the next page */
+        }
+        if (closed()) break;
+        if (delivered) {
+          await send({ type: "run_end", status: queued?.returnvalue?.status ?? "FAILED" });
+        } else if (!queued || state === "unknown") {
+          await fail({
+            code: "JOB_NOT_FOUND",
+            message: "Data pemrosesan konsultasi tidak ditemukan atau sudah kedaluwarsa.",
+          });
+        } else if (state === "failed") {
+          await fail(parseSafeJobError(queued.failedReason));
+        } else {
+          const result = queued.returnvalue;
+          const status =
+            result?.status === "CANCELLED" ? "CANCELLED" : await emitOutcome(result?.outcome, send);
+          await send({ type: "run_end", status });
+        }
+        break;
       }
     } catch (error) {
-      if (isClosed()) {
-        return;
-      }
-
-      console.error("[Chat Job Stream Error]", {
-        jobId: params.jobId,
-        name: error instanceof Error ? error.name : "UnknownError",
-      });
-
-      if (!ended) {
-        try {
-          await writeEvent({
-            type: "error",
-            code: "STREAM_FAILED",
-            message:
-              "Proses tidak dapat diselesaikan. Periksa kembali kondisi konsultasi sebelum mencoba lagi.",
-          });
-          await writeEvent({ type: "run_end", status: "FAILED" });
-        } catch {
-          closed = true;
-        }
-      }
+      if (!closed()) await fail(mapStreamError(error)).catch(() => undefined);
     } finally {
-      c.req.raw.signal.removeEventListener("abort", abort);
-      sub.disconnect();
+      signal.removeEventListener("abort", close);
+      close();
     }
   });
-
   response.headers.set("Cache-Control", "no-cache, no-transform");
   response.headers.set("X-Accel-Buffering", "no");
-  response.headers.set("X-Job-Id", params.jobId);
-
+  if (job) response.headers.set("X-Job-Id", job.jobId);
   return response;
-};
+}
