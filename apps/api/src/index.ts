@@ -1,5 +1,5 @@
-import { closeChatQueue } from "@anvia/agents/ai/queue/chat.queue";
-import { closeRedis } from "@anvia/agents/lib/redis";
+import { closeChatQueue } from "@anvia/infra/queue/chat.queue";
+import { closeRedis } from "@anvia/infra/lib/redis";
 import { prisma } from "@anvia/db";
 import { env } from "@anvia/env";
 import { serve } from "@hono/node-server";

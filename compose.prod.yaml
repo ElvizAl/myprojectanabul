@@ -28,7 +28,6 @@ services:
       - "3000"
     environment: &backend_environment
       NODE_ENV: production
-      AGENT_PRODUCTION_BETA: ${AGENT_PRODUCTION_BETA:-true}
       PORT: "3000"
       DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-anabulcare}}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
@@ -36,13 +35,6 @@ services:
       REFRESH_TOKEN_EXPIRES_IN: ${REFRESH_TOKEN_EXPIRES_IN:-604800}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
       QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
-      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
-      LLM_BASE_URL: ${LLM_BASE_URL:-https://openrouter.ai/api/v1}
-      LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_MODEL: ${LLM_MODEL:-}
-      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-high}
-      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-4096}
-      LLM_RESPONSE_FORMAT: ${LLM_RESPONSE_FORMAT:-json_schema}
       SUMOPOD_BASE_URL: ${SUMOPOD_BASE_URL:-https://api.openai.com/v1}
       SUMOPOD_API_KEY: ${SUMOPOD_API_KEY:-}
       CHAT_WORKER_CONCURRENCY: ${CHAT_WORKER_CONCURRENCY:-5}
@@ -69,7 +61,8 @@ services:
   worker:
     image: ${API_IMAGE:-ghcr.io/elvizal/myprojectanabul-api:latest}
     restart: unless-stopped
-    command: ["./apps/api/node_modules/.bin/tsx", "packages/agents/src/worker.ts"]
+    working_dir: /app/packages/worker
+    command: ["node", "--import", "tsx", "src/index.ts"]
     environment: *backend_environment
     depends_on:
       api:

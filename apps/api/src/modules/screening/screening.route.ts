@@ -1,7 +1,6 @@
 import { Hono } from "hono";
 
 import { screeningChatParamsSchema, screeningQuerySchema } from "./screening.schema";
-import { screeningService } from "./screening.service";
 import { idSchema } from "@anvia/shared";
 import { authenticate } from "../../shared/middlewares/authenticate.middleware";
 import { validate } from "../../shared/middlewares/validate.middleware";
@@ -11,19 +10,9 @@ import { success } from "../../shared/utils/response";
 export const screeningRoute = new Hono<AuthEnv>()
   .use("*", authenticate)
 
-  .get("/", validate("query", screeningQuerySchema), async (c) => {
-    const screenings = await screeningService.findAll(c.get("user").id, c.req.valid("query"));
-    return c.json(success(screenings));
+  .get("/", validate("query", screeningQuerySchema), (c) => {
+    const { page, limit } = c.req.valid("query");
+    return c.json(success({ items: [], meta: { page, limit, total: 0, totalPages: 0 } }));
   })
-
-  .get("/chat/:chatId", validate("param", screeningChatParamsSchema), async (c) => {
-    const { chatId } = c.req.valid("param");
-    const screening = await screeningService.findByChat(c.get("user").id, chatId);
-    return c.json(success(screening));
-  })
-
-  .get("/:id", validate("param", idSchema), async (c) => {
-    const { id } = c.req.valid("param");
-    const screening = await screeningService.findById(c.get("user").id, id);
-    return c.json(success(screening));
-  });
+  .get("/chat/:chatId", validate("param", screeningChatParamsSchema), (c) => c.notFound())
+  .get("/:id", validate("param", idSchema), (c) => c.notFound());

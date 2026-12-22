@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 
-import { chatJobService } from "@anvia/agents/ai/queue/chat-job.service";
+import { getChatProcessor, consultationUnavailable } from "@anvia/infra/queue/processor";
+import { chatJobService } from "@anvia/infra/queue/chat-job.service";
 import {
   answerInteractionSchema,
   chatInteractionParamsSchema,
@@ -11,50 +12,28 @@ import {
   sendMessageSchema,
   updateChatSchema,
 } from "@anvia/shared";
-import { chatService } from "@anvia/agents/chat/chat.service";
 import { idSchema } from "@anvia/shared";
 import { authenticate } from "../../shared/middlewares/authenticate.middleware";
 import { validate } from "../../shared/middlewares/validate.middleware";
 import type { AuthEnv } from "../../shared/types/auth.type";
 import { success } from "../../shared/utils/response";
-import { createChatSSE, createJobSSE } from "../../shared/utils/sse";
+import { createChatSSE } from "../../shared/utils/sse";
 
 export const chatRoute = new Hono<AuthEnv>()
   .use("*", authenticate)
 
-  .post("/", validate("json", createChatSchema), async (c) => {
-    const chat = await chatService.create(c.get("user").id, c.req.valid("json"));
-    return c.json(success(chat), 201);
+  // No persistent conversations. Keep the sidebar and unavailable state usable.
+  .get("/", validate("query", chatQuerySchema), (c) => {
+    const { page, limit } = c.req.valid("query");
+    return c.json(success({ items: [], meta: { page, limit, total: 0, totalPages: 0 } }));
   })
-
-  .get("/", validate("query", chatQuerySchema), async (c) => {
-    const chats = await chatService.findAll(c.get("user").id, c.req.valid("query"));
-    return c.json(success(chats));
-  })
-
-  .get("/:id", validate("param", idSchema), async (c) => {
-    const { id } = c.req.valid("param");
-    const chat = await chatService.findById(c.get("user").id, id);
-    return c.json(success(chat));
-  })
-
-  .patch("/:id", validate("param", idSchema), validate("json", updateChatSchema), async (c) => {
-    const { id } = c.req.valid("param");
-    const chat = await chatService.update(c.get("user").id, id, c.req.valid("json"));
-    return c.json(success(chat));
-  })
-
-  .delete("/:id", validate("param", idSchema), async (c) => {
-    const { id } = c.req.valid("param");
-    await chatService.delete(c.get("user").id, id);
-    return c.json(success(null));
-  })
-
-  .get("/:id/messages", validate("param", idSchema), async (c) => {
-    const { id } = c.req.valid("param");
-    const history = await chatService.getHistory(c.get("user").id, id);
-    return c.json(success(history));
-  })
+  .post("/", validate("json", createChatSchema), () => consultationUnavailable())
+  .get("/:id", validate("param", idSchema), (c) => c.notFound())
+  .patch("/:id", validate("param", idSchema), validate("json", updateChatSchema), () =>
+    consultationUnavailable(),
+  )
+  .delete("/:id", validate("param", idSchema), () => consultationUnavailable())
+  .get("/:id/messages", validate("param", idSchema), (c) => c.notFound())
 
   .post(
     "/:id/messages",
@@ -64,18 +43,6 @@ export const chatRoute = new Hono<AuthEnv>()
       const { id } = c.req.valid("param");
       const { message } = c.req.valid("json");
       const queued = await chatJobService.enqueueMessage(c.get("user").id, id, message);
-
-      if (queued.mode === "IMMEDIATE") {
-        return c.json(
-          success({
-            chatId: queued.chatId,
-            kind: queued.kind,
-            status: queued.status,
-            result: queued.result,
-          }),
-          200,
-        );
-      }
 
       return c.json(
         success({
@@ -97,21 +64,16 @@ export const chatRoute = new Hono<AuthEnv>()
       const userId = c.get("user").id;
       const { id } = c.req.valid("param");
       const { message } = c.req.valid("json");
+      if (!getChatProcessor()) {
+        return createChatSSE(c);
+      }
       const queued = await chatJobService.enqueueMessage(userId, id, message);
 
-      if (queued.mode === "IMMEDIATE") {
-        return createChatSSE(c, async () => queued.result);
-      }
-
-      return createJobSSE(c, { jobId: queued.jobId });
+      return createChatSSE(c, { jobId: queued.jobId });
     },
   )
 
-  .get("/:id/interactions/pending", validate("param", idSchema), async (c) => {
-    const { id } = c.req.valid("param");
-    const pending = await chatService.getPendingInteraction(c.get("user").id, id);
-    return c.json(success(pending));
-  })
+  .get("/:id/interactions/pending", validate("param", idSchema), (c) => c.json(success(null)))
 
   .post(
     "/:id/interactions/:interactionId",
@@ -125,19 +87,6 @@ export const chatRoute = new Hono<AuthEnv>()
         interactionId,
         c.req.valid("json"),
       );
-
-      if (queued.mode === "IMMEDIATE") {
-        return c.json(
-          success({
-            chatId: queued.chatId,
-            kind: queued.kind,
-            interactionId: queued.interactionId,
-            status: queued.status,
-            result: queued.result,
-          }),
-          200,
-        );
-      }
 
       return c.json(
         success({
@@ -160,13 +109,12 @@ export const chatRoute = new Hono<AuthEnv>()
       const userId = c.get("user").id;
       const { id, interactionId } = c.req.valid("param");
       const input = c.req.valid("json");
+      if (!getChatProcessor()) {
+        return createChatSSE(c);
+      }
       const queued = await chatJobService.enqueueInteraction(userId, id, interactionId, input);
 
-      if (queued.mode === "IMMEDIATE") {
-        return createChatSSE(c, async () => queued.result);
-      }
-
-      return createJobSSE(c, { jobId: queued.jobId });
+      return createChatSSE(c, { jobId: queued.jobId });
     },
   )
 
@@ -189,6 +137,6 @@ export const chatRoute = new Hono<AuthEnv>()
       const { id, jobId } = c.req.valid("param");
       await chatJobService.assertJobAccess(c.get("user").id, id, jobId);
       const afterId = c.req.header("last-event-id") ?? c.req.valid("query").after;
-      return createJobSSE(c, { jobId, afterId });
+      return createChatSSE(c, { jobId, afterId });
     },
   );
