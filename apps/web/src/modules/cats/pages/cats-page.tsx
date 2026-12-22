@@ -1,5 +1,5 @@
-import { ArrowLeft, Cat, Pencil, Plus } from "lucide-react";
-import { Link } from "@tanstack/react-router";
+import { Cat, Plus } from "lucide-react";
+import "./cats.css";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -22,24 +22,18 @@ export function CatsPage() {
   }
 
   return (
-    <main className="mx-auto min-h-[75vh] max-w-5xl space-y-3 px-5 py-14">
+    <main className="cats-page land-wrap">
       {user.isPending ? (
         <p role="status">Memeriksa sesi...</p>
       ) : user.isError ? (
-        <>
+        <div className="space-y-4">
           <p role="alert">Sesi tidak dapat diperiksa.</p>
           <Button variant="outline" onClick={() => void user.refetch()}>
             Coba lagi
           </Button>
-        </>
+        </div>
       ) : (
-        <>
-          <h1 className="font-heading text-2xl font-semibold">Kucingku</h1>
-          <p>Masuk untuk melihat dan mengelola profil kucingmu.</p>
-          <Link className="inline-block underline" to="/login">
-            Masuk
-          </Link>
-        </>
+        <CatEmptyState />
       )}
     </main>
   );
@@ -111,124 +105,102 @@ function CatProfiles({ userId }: { userId: string }) {
   }
 
   return (
-    <main className="min-h-[75vh] px-5 py-10 sm:px-8 sm:py-14">
-      <div className="mx-auto max-w-5xl">
-        <Link to="/" className="mb-8 inline-flex items-center gap-2 text-xs text-[#737a70]">
-          <ArrowLeft size={14} /> Kembali ke beranda
-        </Link>
-        <div className="mb-9 flex flex-wrap items-end justify-between gap-5">
-          <div>
-            <p className="mb-3 text-[10px] font-semibold tracking-[0.2em] text-[#718567]">
-              KENALI SI KECIL LEBIH DEKAT
-            </p>
-            <h1 className="font-heading text-4xl font-semibold tracking-tight">
-              Satu profil, banyak cerita.
-            </h1>
-            <p className="mt-3 text-sm leading-6 text-[#737a70]">
-              Simpan hal-hal kecil yang membuat kucingmu istimewa.
-            </p>
-          </div>
-          {!form && list.isSuccess && (
-            <div className="flex flex-wrap gap-3">
-              <Button
-                onClick={startAdding}
-                disabled={deleting || confirmDelete}
-                variant="outline"
-                className="h-11 rounded-xl border-[#dce1d4] bg-white px-5"
-              >
-                <Plus size={16} /> Tambah kucing
-              </Button>
-              {profil && (
-                <Button
-                  disabled={deleting || confirmDelete}
-                  onClick={() => setForm({ mode: "edit", cat: profil })}
-                  className="h-11 rounded-xl bg-[#284f3d] px-5 text-white"
-                >
-                  <Pencil size={16} /> Edit profil
-                </Button>
-              )}
-            </div>
-          )}
-        </div>
-        {cats.length > 1 && !form && (
-          <nav aria-label="Pilih kucing" className="mb-6 flex flex-wrap gap-2">
-            {cats.map((cat) => (
-              <button
-                key={cat.id}
-                disabled={deleting || confirmDelete}
-                aria-pressed={cat.id === profil?.id}
-                onClick={() => setSelectedId(cat.id)}
-                className="flex items-center gap-2 rounded-xl border border-[#dce1d4] bg-white px-4 py-3 text-sm disabled:opacity-50 aria-pressed:border-[#718567] aria-pressed:bg-[#e9ecdf]"
-              >
-                <Cat size={16} />
-                {cat.name}
-              </button>
-            ))}
-          </nav>
-        )}
-        {list.isPending && <p role="status">Memuat profil kucing...</p>}
-        {list.isError && (
-          <div className="space-y-3">
-            <p role="alert">Profil kucing gagal dimuat.</p>
-            <Button variant="outline" onClick={() => void list.refetch()}>
-              Coba lagi
+    <main className="cats-page land-wrap">
+      {(profil || !list.isSuccess || page > 1) && (
+        <header className="cats-heading">
+          <h1>Kucingku</h1>
+          {list.isSuccess && (
+            <Button
+              onClick={startAdding}
+              disabled={deleting || confirmDelete || Boolean(form)}
+              className="cats-action"
+            >
+              <Plus size={18} />
+              Tambah kucing
             </Button>
-          </div>
-        )}
-        {list.isSuccess && (
-          <div className="mx-auto grid max-w-2xl items-start gap-4 md:grid-cols-[200px_minmax(0,1fr)]">
+          )}
+        </header>
+      )}
+      {cats.length > 1 && !form && (
+        <nav aria-label="Pilih kucing" className="cats-switch">
+          {cats.map((cat) => (
+            <button
+              key={cat.id}
+              disabled={deleting || confirmDelete}
+              aria-pressed={cat.id === profil?.id}
+              onClick={() => setSelectedId(cat.id)}
+              className="cats-choice"
+            >
+              <Cat size={16} />
+              <span>{cat.name}</span>
+            </button>
+          ))}
+        </nav>
+      )}
+      {list.isPending && <p role="status">Memuat profil kucing...</p>}
+      {list.isError && (
+        <div className="space-y-3">
+          <p role="alert">Profil kucing gagal dimuat.</p>
+          <Button variant="outline" onClick={() => void list.refetch()}>
+            Coba lagi
+          </Button>
+        </div>
+      )}
+      {list.isSuccess &&
+        (profil ? (
+          <div className="cats-profile">
             <CatProfileCard
-              key={profil?.id}
+              key={profil.id}
               cat={profil}
               photoDisabled={Boolean(form) || deleting || confirmDelete}
             />
-            {profil ? (
-              <CatProfileDetails
-                profil={profil}
-                confirmDelete={confirmDelete}
-                deleting={deleting}
-                setConfirmDelete={setConfirmDelete}
-                onDelete={handlerDeleteCat}
-              />
-            ) : cats.length === 0 && page === 1 ? (
-              <CatEmptyState onCreate={startAdding} />
-            ) : null}
+            <CatProfileDetails
+              profil={profil}
+              confirmDelete={confirmDelete}
+              deleting={deleting}
+              setConfirmDelete={setConfirmDelete}
+              onDelete={handlerDeleteCat}
+              onEdit={() => setForm({ mode: "edit", cat: profil })}
+            />
           </div>
-        )}
-        {totalPages !== undefined && (totalPages > 1 || page > 1) && (
-          <nav
-            aria-label="Halaman profil kucing"
-            className="mt-6 flex items-center justify-center gap-4"
+        ) : page === 1 ? (
+          <CatEmptyState onCreate={startAdding} />
+        ) : (
+          <p>Halaman ini kosong.</p>
+        ))}
+      {totalPages !== undefined && (totalPages > 1 || page > 1) && (
+        <nav
+          aria-label="Halaman profil kucing"
+          className="mt-6 flex items-center justify-center gap-4"
+        >
+          <Button
+            variant="outline"
+            disabled={page === 1 || Boolean(form) || confirmDelete}
+            onClick={() => setPage(Math.min(page - 1, Math.max(1, totalPages)))}
           >
-            <Button
-              variant="outline"
-              disabled={page === 1 || Boolean(form) || confirmDelete}
-              onClick={() => setPage(Math.min(page - 1, Math.max(1, totalPages)))}
-            >
-              Sebelumnya
-            </Button>
-            {page <= totalPages && (
-              <span className="text-sm">
-                {page} / {totalPages}
-              </span>
-            )}
-            <Button
-              variant="outline"
-              disabled={page >= totalPages || Boolean(form) || confirmDelete}
-              onClick={() => setPage(page + 1)}
-            >
-              Berikutnya
-            </Button>
-          </nav>
-        )}
-        {form && (
-          <CatFormDialog
-            cat={form.mode === "edit" ? form.cat : undefined}
-            onClose={() => setForm(null)}
-            onSave={saveCat}
-          />
-        )}
-      </div>
+            Sebelumnya
+          </Button>
+          {page <= totalPages && (
+            <span className="text-sm">
+              {page} / {totalPages}
+            </span>
+          )}
+          <Button
+            variant="outline"
+            disabled={page >= totalPages || Boolean(form) || confirmDelete}
+            onClick={() => setPage(page + 1)}
+          >
+            Berikutnya
+          </Button>
+        </nav>
+      )}
+      {form && (
+        <CatFormDialog
+          cat={form.mode === "edit" ? form.cat : undefined}
+          onClose={() => setForm(null)}
+          onSave={saveCat}
+        />
+      )}
     </main>
   );
 }

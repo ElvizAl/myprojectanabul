@@ -20,4 +20,9 @@ test("the API reports healthy and protects the consultation routes", async () =>
     },
   );
   assert.equal(stream.status, 401);
+  const cancel = await app.request(
+    "/v1/chats/00000000-0000-4000-8000-000000000000/jobs/test/cancel",
+    { method: "POST", headers },
+  );
+  assert.equal(cancel.status, 401);
 });

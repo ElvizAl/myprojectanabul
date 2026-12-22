@@ -170,6 +170,11 @@ export const chatRoute = new Hono<AuthEnv>()
     },
   )
 
+  .post("/:id/jobs/:jobId/cancel", validate("param", chatJobParamsSchema), async (c) => {
+    const { id, jobId } = c.req.valid("param");
+    await chatJobService.cancel(c.get("user").id, id, jobId);
+    return c.json(success(null), 202);
+  })
   .get("/:id/jobs/:jobId", validate("param", chatJobParamsSchema), async (c) => {
     const { id, jobId } = c.req.valid("param");
     const jobStatus = await chatJobService.getJobStatus(c.get("user").id, id, jobId);

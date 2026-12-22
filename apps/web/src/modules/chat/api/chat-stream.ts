@@ -1,8 +1,8 @@
 import { chatStreamEventSchema, type ChatStreamEvent } from "@anvia/shared";
 
-export async function readChatStream(
+export async function* iterateChatStream(
   stream: ReadableStream<Uint8Array>,
-  onEvent: (event: ChatStreamEvent) => void,
+
   onCursor?: (id: string) => void,
 ) {
   const reader = stream.getReader();
@@ -23,7 +23,7 @@ export async function readChatStream(
           .join("\n");
         if (!payload) continue;
         const event = chatStreamEventSchema.parse(JSON.parse(payload));
-        onEvent(event);
+        yield event;
         const id = lines
           .find((line) => line.startsWith("id:"))
           ?.slice(3)
@@ -37,4 +37,12 @@ export async function readChatStream(
     await reader.cancel().catch(() => undefined);
     reader.releaseLock();
   }
+}
+
+export async function readChatStream(
+  stream: ReadableStream<Uint8Array>,
+  onEvent: (event: ChatStreamEvent) => void,
+  onCursor?: (id: string) => void,
+) {
+  for await (const event of iterateChatStream(stream, onCursor)) onEvent(event);
 }

@@ -1,194 +1,263 @@
+import { useState, useRef, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
 import {
   Cat,
-  ChevronDown,
+  Ellipsis,
   LogOut,
-  MessageCircle,
-  PanelLeftClose,
-  PawPrint,
+  PanelLeft,
+  Pencil,
   Search,
   SquarePen,
+  Trash2,
+  X,
 } from "lucide-react";
-import { Menu } from "@base-ui/react/menu";
-import { useState } from "react";
-import { toast } from "sonner";
+import type { ChatConversation } from "../types/chat.types";
+
+function groupLabel(date: string) {
+  const d = new Date(date),
+    today = new Date();
+  const diff =
+    (Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) -
+      Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) /
+    86400000;
+  return diff <= 0
+    ? "Hari ini"
+    : diff === 1
+      ? "Kemarin"
+      : diff < 7
+        ? "7 hari terakhir"
+        : diff < 30
+          ? "30 hari terakhir"
+          : "Lebih lama";
+}
 
 export function ChatSidebar({
   name,
   conversations,
   activeId,
-  onSelect,
-  onNew,
-  onClose,
-  onSignOut,
-  loadingId,
   disabled,
   loading,
+  onClose,
+  onSelect,
   onRetry,
+  onSignOut,
+  onChange,
 }: {
   name: string;
-  conversations: Array<{ id: string; title: string; catName: string | null }>;
+  conversations: ChatConversation[];
   activeId: string | null;
-  onSelect: (id: string) => void | Promise<void>;
-  onNew: () => void;
-  onClose: () => void;
-  onSignOut?: () => void | Promise<void>;
-  loadingId: string | null;
   disabled: boolean;
   loading: boolean;
+  onClose: () => void;
+  onSelect: (id: string | null) => void;
   onRetry?: () => void;
+  onSignOut?: () => void | Promise<void>;
+  onChange: (id: string, title?: string) => Promise<boolean>;
 }) {
   const [search, setSearch] = useState("");
-  const [signingOut, setSigningOut] = useState(false);
-
-  async function handlerSignOut() {
-    if (signingOut) return;
-    if (!onSignOut) {
-      toast.info("Fitur keluar belum terhubung ke backend.");
-      return;
-    }
-    setSigningOut(true);
-    try {
-      await onSignOut();
-    } catch {
-      toast.error("Gagal keluar. Silakan coba lagi.");
-    } finally {
-      setSigningOut(false);
-    }
+  const [menu, setMenu] = useState<string | null>(null);
+  const [dialog, setDialog] = useState<{ chat: ChatConversation; remove: boolean } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const modal = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    if (dialog) modal.current?.showModal();
+  }, [dialog]);
+  const groups = new Map<string, ChatConversation[]>();
+  for (const c of conversations) {
+    if (![c.title, c.catName].some((v) => v?.toLowerCase().includes(search.trim().toLowerCase())))
+      continue;
+    const label = groupLabel(c.updatedAt);
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label)!.push(c);
   }
-
-  const filtered = conversations.filter((item) =>
-    item.title.toLowerCase().includes(search.toLowerCase()),
-  );
-
   return (
-    <div className="flex h-full flex-col bg-[#f3f5ee] text-[#253e32]">
-      <div className="flex h-[72px] shrink-0 items-center justify-between px-5">
-        <Link to="/" className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-          <PawPrint size={23} className="text-[#718567]" /> Anabul
-          <span className="-ml-2 text-[#718567]">Care</span>
+    <div
+      className="ac-side"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setMenu(null);
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setMenu(null);
+      }}
+    >
+      <div className="ac-brand">
+        <Link to="/">
+          <span className="ac-logo">
+            <Cat size={21} />
+          </span>
+          AnabulCare
         </Link>
-        <button
-          onClick={onClose}
-          aria-label="Tutup sidebar"
-          className="rounded-lg p-2 text-[#87917b] hover:bg-[#e9ecdf]"
-        >
-          <PanelLeftClose size={19} />
+        <button className="ac-icon" aria-label="Tutup sidebar" onClick={onClose}>
+          <PanelLeft size={18} />
         </button>
       </div>
-      <div className="space-y-2 px-3 pt-3">
-        <button
-          disabled={disabled}
-          onClick={onNew}
-          className="flex w-full items-center gap-3 rounded-xl border border-[#dce3d1] bg-[#fffefa] px-4 py-3 text-xs font-medium text-[#557047] shadow-[0_2px_5px_#3c4f3004] hover:bg-[#eaf0e0] disabled:opacity-50"
-        >
-          <SquarePen size={18} /> Chat baru{" "}
-          <span className="ml-auto text-base text-[#87987a]">+</span>
-        </button>
-        <label className="flex items-center gap-3 rounded-xl border border-transparent bg-[#e9ede1]/60 px-3 py-2.5 text-[#737a70]">
-          <Search size={16} />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Cari percakapan"
-            aria-label="Cari percakapan"
-            className="w-full bg-transparent text-xs text-[#253e32] outline-none placeholder:text-[#737a70]"
-          />
-        </label>
-        <Link
-          to="/cats"
-          onClick={onClose}
-          className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs text-[#7d8a71] hover:bg-[#e9ecdf]"
-        >
-          <Cat size={18} /> Profil kucing
-        </Link>
-      </div>
-      <div className="mt-7 min-h-0 flex-1 overflow-y-auto px-3">
-        <p className="px-3 text-[9px] font-medium tracking-[0.15em] text-[#737a70]">PERCAKAPAN</p>
-        <div className="mt-3 space-y-1">
-          {filtered.map((item) => (
-            <button
-              key={item.id}
-              disabled={disabled}
-              onClick={() => onSelect(item.id)}
-              aria-current={activeId === item.id ? "page" : undefined}
-              className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-3 text-left text-xs transition disabled:opacity-50 ${
-                activeId === item.id
-                  ? "bg-[#fffefa] text-[#49633b] shadow-[0_2px_8px_#3c4f3006]"
-                  : "text-[#87917b] hover:bg-[#e9ecdf]"
-              }`}
-            >
-              <MessageCircle size={15} className="shrink-0" />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate">{item.title}</span>
-                {item.catName && (
-                  <span className="mt-1 block truncate text-[10px] text-[#949e87]">
-                    {item.catName}
-                  </span>
+      <button
+        className="ac-new"
+        disabled={disabled}
+        onClick={() => {
+          setSearch("");
+          onSelect(null);
+        }}
+      >
+        <SquarePen size={17} />
+        Chat baru
+      </button>
+      <label className="ac-search">
+        <Search size={17} />
+        <input
+          type="search"
+          aria-label="Cari chat"
+          placeholder="Cari chat"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setMenu(null);
+          }}
+        />
+      </label>
+      <nav aria-label="Riwayat chat">
+        {loading && <small>Memuat chat…</small>}
+        {onRetry ? (
+          <button onClick={onRetry}>Coba muat ulang</button>
+        ) : (
+          !loading &&
+          !groups.size && (
+            <small>{search ? "Chat tidak ditemukan" : "Belum ada riwayat chat"}</small>
+          )
+        )}
+        {[...groups].map(([label, items]) => (
+          <section key={label}>
+            <h3>{label}</h3>
+            {items.map((chat) => (
+              <div key={chat.id} className="ac-row" data-current={activeId === chat.id}>
+                <button
+                  disabled={disabled}
+                  title={chat.title}
+                  aria-current={activeId === chat.id ? "page" : undefined}
+                  onClick={() => {
+                    setMenu(null);
+                    onSelect(chat.id);
+                  }}
+                >
+                  {chat.title}
+                </button>
+                <button
+                  className="ac-icon"
+                  disabled={disabled}
+                  aria-label={"Opsi " + chat.title}
+                  aria-expanded={menu === chat.id}
+                  onClick={() => setMenu(menu === chat.id ? null : chat.id)}
+                >
+                  <Ellipsis size={17} />
+                </button>
+                {menu === chat.id && (
+                  <div className="ac-options">
+                    <button
+                      onClick={() => {
+                        setDialog({ chat, remove: false });
+                        setMenu(null);
+                      }}
+                    >
+                      <Pencil size={14} />
+                      Ubah judul
+                    </button>
+                    <button
+                      className="ac-danger"
+                      onClick={() => {
+                        setDialog({ chat, remove: true });
+                        setMenu(null);
+                      }}
+                    >
+                      <Trash2 size={14} />
+                      Hapus
+                    </button>
+                  </div>
                 )}
-              </span>
-              {loadingId === item.id && <span className="ml-auto text-[10px]">Memuat…</span>}
-            </button>
-          ))}
-          {loading && (
-            <p role="status" className="px-3 py-3 text-xs text-[#737a70]">
-              Memuat percakapan...
-            </p>
-          )}
-          {onRetry && (
-            <div role="alert" className="px-3 py-3 text-xs text-[#737a70]">
-              Gagal memuat percakapan.{" "}
-              <button type="button" onClick={onRetry} className="underline">
-                Coba lagi
-              </button>
-            </div>
-          )}
-          {!loading && !onRetry && filtered.length === 0 && (
-            <p className="mx-2 mt-4 rounded-2xl border border-dashed border-[#dce2d2] px-4 py-6 text-center text-[11px] leading-6 text-[#98a08c]">
-              {search
-                ? "Tidak ada percakapan yang cocok."
-                : "Cerita pertama si kecil dimulai di sini."}
-            </p>
-          )}
-        </div>
-      </div>
-      <Menu.Root>
-        <Menu.Trigger
-          aria-label="Menu akun"
-          disabled={signingOut || disabled}
-          className="flex w-full items-center gap-3 border-t border-[#e1e6d8] px-5 py-4 text-left hover:bg-[#e9ecdf]"
+              </div>
+            ))}
+          </section>
+        ))}
+      </nav>
+      <Link className="ac-cats" to="/cats">
+        <Cat size={18} /> Kucingku
+      </Link>
+      <div className="ac-account">
+        <span>{name.slice(0, 1).toUpperCase()}</span>
+        <strong>{name}</strong>
+        <button
+          className="ac-icon"
+          aria-label="Keluar"
+          title="Keluar"
+          disabled={saving || disabled}
+          onClick={async () => {
+            setSaving(true);
+            try {
+              await onSignOut?.();
+            } finally {
+              setSaving(false);
+            }
+          }}
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#e2e8d9] text-sm text-[#284f3d]">
-            {name.trim().charAt(0).toUpperCase() || "A"}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-xs font-medium">{name}</span>
-            <span className="text-[10px] text-[#949e87]">Sahabat AnabulCare</span>
-          </span>
-          <ChevronDown size={16} />
-        </Menu.Trigger>
-        <Menu.Portal>
-          <Menu.Positioner side="top" sideOffset={8} className="z-50">
-            <Menu.Popup className="w-56 rounded-xl border border-[#dce1d4] bg-[#ffffff] p-2 text-sm text-[#253e32] shadow-xl">
-              <Menu.LinkItem
-                render={<Link to="/cats" />}
-                closeOnClick
-                className="flex items-center gap-3 rounded-lg p-3 outline-none data-highlighted:bg-[#edf0e7]"
+          <LogOut size={17} />
+        </button>
+      </div>
+      {dialog && (
+        <dialog
+          ref={modal}
+          aria-labelledby="edit-title"
+          onCancel={(e) => {
+            if (saving) e.preventDefault();
+            else setDialog(null);
+          }}
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const title = String(new FormData(e.currentTarget).get("title") ?? "").trim();
+              if (saving || (!dialog.remove && !title)) return;
+              setSaving(true);
+              try {
+                if (await onChange(dialog.chat.id, dialog.remove ? undefined : title))
+                  setDialog(null);
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            <h2 id="edit-title">
+              {dialog.remove ? "Hapus chat?" : "Ubah judul chat"}
+              <button
+                type="button"
+                disabled={saving}
+                aria-label="Tutup"
+                className="ac-icon"
+                onClick={() => setDialog(null)}
               >
-                <Cat size={16} /> Profil
-              </Menu.LinkItem>
-              <Menu.Item
-                disabled={signingOut || disabled}
-                onClick={handlerSignOut}
-                className="flex cursor-pointer items-center gap-3 rounded-lg p-3 text-red-700 outline-none data-highlighted:bg-[#edf0e7]"
-              >
-                <LogOut size={16} />
-                {signingOut ? "Keluar..." : "Keluar"}
-              </Menu.Item>
-            </Menu.Popup>
-          </Menu.Positioner>
-        </Menu.Portal>
-      </Menu.Root>
+                <X size={18} />
+              </button>
+            </h2>
+            {dialog.remove ? (
+              <p>Chat “{dialog.chat.title}” dan riwayat skrining terkait akan dihapus permanen.</p>
+            ) : (
+              <input
+                name="title"
+                aria-label="Judul"
+                required
+                maxLength={100}
+                defaultValue={dialog.chat.title}
+              />
+            )}
+            <footer>
+              <button disabled={saving} type="button" onClick={() => setDialog(null)}>
+                Batal
+              </button>
+              <button className={dialog.remove ? "ac-delete" : "ac-save"} disabled={saving}>
+                {dialog.remove ? "Hapus" : "Simpan"}
+              </button>
+            </footer>
+          </form>
+        </dialog>
+      )}
     </div>
   );
 }

@@ -7,6 +7,18 @@ export type EducationalAspect =
   | "prevention"
   | "general";
 
+// Normalize only intent words. Keep the original message for history and screening.
+export const normalizeEducationalInput = (input: string) =>
+  input
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(
+      /\b(?:treatment|treatmet|treatmen|tretmen|tretment)(?:[- ]?(nya))?\b/g,
+      "penanganan$1",
+    );
+
 const SYMPTOMS_ASPECT_PATTERN = /\b(?:gejala|tanda|ciri)(?:nya)?\b/;
 const TREATMENT_ASPECT_PATTERN =
   /\b(?:penanganan|pengobatan|terapi|diobati|mengobati|perawatan)(?:nya)?\b/;
@@ -26,7 +38,7 @@ export const projectReportedSigns = (text: string): string =>
   );
 
 export const detectEducationalAspect = (input: string): EducationalAspect => {
-  const normalized = input.toLowerCase().normalize("NFKC").replace(/\s+/g, " ").trim();
+  const normalized = normalizeEducationalInput(input);
 
   const asksSymptoms = SYMPTOMS_ASPECT_PATTERN.test(normalized);
   const asksTreatment = TREATMENT_ASPECT_PATTERN.test(normalized);

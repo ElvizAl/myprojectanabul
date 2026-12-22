@@ -1,0 +1,255 @@
+.cats-page {
+  color: #193e30;
+  font:
+    15px/1.55 "Inter Variable",
+    sans-serif;
+  letter-spacing: -0.016em;
+  min-height: 72dvh;
+  padding: clamp(20px, 4vw, 54px) 0 72px;
+  overflow-wrap: anywhere;
+}
+.cats-page :is(h1, h2) {
+  font:
+    650 clamp(36px, 4vw, 52px)/1.1 "Figtree Variable",
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+.cats-page h2 {
+  font-size: 26px;
+}
+.cats-heading,
+.cats-details header,
+.cats-details dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.cats-heading {
+  margin-bottom: 28px;
+}
+.cats-page .cats-action,
+.cats-label,
+.cats-choice,
+.cats-details dt,
+.cats-notes h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.cats-page .cats-action {
+  height: 48px;
+  border-radius: 99px;
+  padding: 0 22px;
+  background: #205440;
+  color: white;
+  font-weight: 550;
+  font-size: 14px;
+  transition: background 0.2s;
+}
+.cats-page .cats-action:hover {
+  background: #153f2e;
+}
+.cats-welcome,
+.cats-identity {
+  background: linear-gradient(120deg, #eff7ee, #dbefde);
+  border-radius: 30px;
+  position: relative;
+  overflow: hidden;
+}
+.cats-welcome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 7%;
+}
+.cats-welcome > div {
+  padding: 40px 0;
+  max-width: 48%;
+}
+.cats-label {
+  font-weight: 600;
+  color: #37694e;
+  margin-bottom: 22px;
+}
+.cats-welcome h1 {
+  font-size: clamp(38px, 4.5vw, 64px);
+}
+.cats-welcome em {
+  display: block;
+  font:
+    italic 1.12em/1.05 Georgia,
+    serif;
+  color: #387356;
+}
+.cats-welcome p {
+  max-width: 410px;
+  margin: 20px 0 28px;
+  color: #486155;
+  line-height: 1.7;
+}
+.cats-welcome img {
+  align-self: flex-end;
+  width: 51%;
+  mask-image:
+    linear-gradient(90deg, transparent, black 24%, black 84%, transparent),
+    linear-gradient(transparent, black 10%);
+  mask-composite: intersect;
+}
+.cats-switch {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+.cats-choice {
+  max-width: 100%;
+  font-size: 14px;
+  border: 1px solid #dfe7e1;
+  border-radius: 99px;
+  padding: 10px 17px;
+}
+.cats-choice span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cats-choice svg {
+  flex-shrink: 0;
+}
+.cats-choice[aria-pressed="true"],
+.cats-choice:hover {
+  background: #eaf5ed;
+  border-color: #80ac8e;
+}
+.cats-profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 24px;
+  align-items: start;
+}
+.cats-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 56px 20px 40px;
+  text-align: center;
+  gap: 22px;
+}
+.cats-portrait {
+  display: grid;
+  place-items: center;
+  width: clamp(120px, 14vw, 172px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: #f8fcf7;
+  border: 5px solid white;
+  border-radius: 50%;
+  color: #468066;
+  box-shadow: 0 8px 24px #1f614518;
+  z-index: 1;
+}
+.cats-identity h2 {
+  font-size: 32px;
+}
+.cats-identity p {
+  color: #51685c;
+  margin-top: 6px;
+}
+.cats-details {
+  border: 1px solid #dfe8e1;
+  border-radius: 28px;
+  padding: clamp(20px, 3vw, 36px);
+}
+.cats-details dl {
+  margin: 16px 0 22px;
+}
+.cats-details dl > div {
+  padding: 14px 0;
+  gap: 6px;
+  border-bottom: 1px solid #edf1ee;
+}
+.cats-details dt {
+  color: #53675d;
+}
+.cats-details dt svg {
+  color: #498364;
+}
+.cats-details dd {
+  font-weight: 550;
+}
+.cats-notes {
+  background: #fff5e9;
+  padding: 18px 20px;
+  border-radius: 18px;
+  color: #694929;
+}
+.cats-notes h3 {
+  font-weight: 600;
+}
+.cats-notes p {
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  margin-top: 6px;
+}
+@media (max-width: 800px) {
+  .cats-profile {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .cats-identity {
+    flex-direction: row;
+    text-align: left;
+    padding: 24px;
+    gap: 18px;
+  }
+  .cats-identity > svg {
+    display: none;
+  }
+  .cats-portrait {
+    width: clamp(78px, 23vw, 115px);
+    flex-shrink: 0;
+  }
+  .cats-portrait svg {
+    width: 55%;
+  }
+  .cats-identity h2 {
+    font-size: 26px;
+  }
+  .cats-welcome {
+    flex-direction: column;
+    padding: 0;
+  }
+  .cats-welcome > div {
+    max-width: 100%;
+    padding: 32px 24px 0;
+  }
+  .cats-welcome img {
+    align-self: center;
+    width: min(86%, 350px);
+  }
+  .cats-details {
+    font-size: 14px;
+  }
+  .cats-details h2 {
+    font-size: 22px;
+  }
+  .cats-heading h1 {
+    font-size: 30px;
+  }
+  .cats-page .cats-action {
+    padding: 0 15px;
+    height: 44px;
+    gap: 6px;
+  }
+  .cats-switch {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 4px;
+  }
+  .cats-choice {
+    flex-shrink: 0;
+  }
+}

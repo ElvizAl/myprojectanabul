@@ -1,3 +1,4 @@
+import { requestCancellation } from "./chat-stream.store";
 import {
   createEmergencyResponse,
   detectEmergency,
@@ -230,6 +231,11 @@ export const chatJobService = {
     return job;
   },
 
+  async cancel(userId: string, chatId: string, jobId: string) {
+    const job = await this.assertJobAccess(userId, chatId, jobId);
+    if (job.data.kind !== "MESSAGE") throw new AppError("Cannot interrupt an interaction", 409);
+    await requestCancellation(jobId);
+  },
   async getJobStatus(userId: string, chatId: string, jobId: string) {
     const job = await this.assertJobAccess(userId, chatId, jobId);
     const state = await job.getState();

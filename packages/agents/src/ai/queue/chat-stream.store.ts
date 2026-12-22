@@ -95,3 +95,9 @@ export const readJobStreamEvents = async (
 
   return events;
 };
+
+const cancelKey = (id: string) => queueConfig.chat.keyPrefix + ":chat:cancel:" + id;
+export const requestCancellation = (id: string) =>
+  redis.set(cancelKey(id), "1", "EX", queueConfig.chat.streamTtlSeconds);
+export const isCancellationRequested = async (id: string) =>
+  (await redis.exists(cancelKey(id))) === 1;
