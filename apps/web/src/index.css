@@ -1,6 +1,7 @@
 @import "@anvia/ui/globals.css";
 @import "@fontsource-variable/inter";
 @import "@fontsource-variable/figtree";
+@import "./motion.css";
 
 * {
   box-sizing: border-box;

@@ -33,7 +33,10 @@ export function HeroSection({ signedIn }: { signedIn: boolean }) {
           strokeLinecap="round"
           strokeLinejoin="round"
         >
-          <path d="M45 72C30 56 1 31 12 14 21 1 39 11 45 29 51 7 77 2 81 20 86 41 56 60 45 72Z" />
+          <path
+            pathLength="1"
+            d="M45 72C30 56 1 31 12 14 21 1 39 11 45 29 51 7 77 2 81 20 86 41 56 60 45 72Z"
+          />
         </svg>
       </div>
       <div className="hero-copy">

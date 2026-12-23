@@ -33,8 +33,8 @@ export function DemoSection() {
           <small>Contoh chat</small>
         </div>
         <div aria-live="polite" className="demo-messages">
-          <p>{question}</p>
-          <p>{answer}</p>
+          <p key={question}>{question}</p>
+          <p key={answer}>{answer}</p>
         </div>
         <div className="demo-options">
           <strong>

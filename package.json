@@ -14,7 +14,6 @@
     "db:deploy": "pnpm --filter @anvia/db db:deploy",
     "db:push": "pnpm --filter @anvia/db db:push",
     "db:studio": "pnpm --filter @anvia/db db:studio",
-    "worker": "pnpm --filter @anvia/worker start",
     "knowledge:ingest": "pnpm --filter @anvia/infra knowledge:ingest",
     "knowledge:search": "pnpm --filter @anvia/infra knowledge:search",
     "knowledge:inspect": "pnpm --filter @anvia/infra knowledge:inspect"

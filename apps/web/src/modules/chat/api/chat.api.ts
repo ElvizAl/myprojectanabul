@@ -1,8 +1,11 @@
-import { publicResultDataSchema, type CreateChatInput } from "@anvia/shared";
+import {
+  consultationResponseSchema,
+  publicResultDataSchema,
+  type CreateChatInput,
+} from "@anvia/shared";
 import { isAxiosError } from "axios";
 import { apiClient } from "@/shared/lib/api-client";
 import type { ChatConversation, ChatInteractionRequest, ChatMessage } from "../types/chat.types";
-import { iterateChatStream } from "./chat-stream";
 
 const path = "/v1/chats";
 type Success<T> = { success: true; data: T };
@@ -37,9 +40,6 @@ export const chatApi = {
   async change(id: string, title?: string) {
     if (title === undefined) await apiClient.delete(path + "/" + id);
     else await apiClient.patch(path + "/" + id, { title });
-  },
-  async cancel(id: string, job: string) {
-    await apiClient.post(path + "/" + id + "/jobs/" + encodeURIComponent(job) + "/cancel", {});
   },
   async history(id: string, signal: AbortSignal) {
     const [history, pending, screening] = await Promise.all([
@@ -81,45 +81,21 @@ export const chatApi = {
     };
   },
 
-  async *stream(
+  async submit(
     id: string,
-    endpoint: string,
-    body: unknown,
+    input: { message: string } | { interactionId: string; response: unknown },
     signal: AbortSignal,
-    onJob?: (jobId: string) => void,
   ) {
-    // The server may continue a queued job after a client disconnects. Never retry the POST.
-    const streamSignal = AbortSignal.any([signal, AbortSignal.timeout(180_000)]);
-    const options = {
-      adapter: "fetch",
-      responseType: "stream" as const,
-      headers: { Accept: "text/event-stream" },
-      signal: streamSignal,
-    };
-    const response = await apiClient.post<ReadableStream<Uint8Array>>(
-      `${path}/${id}/${endpoint}/stream`,
+    const interaction = "interactionId" in input;
+    const endpoint = interaction
+      ? "interactions/" + encodeURIComponent(input.interactionId)
+      : "messages";
+    const body = interaction ? input.response : { message: input.message };
+    const { data } = await apiClient.post<Success<unknown>>(
+      path + "/" + id + "/" + endpoint,
       body,
-      options,
+      { signal },
     );
-    const jobId = response.headers["x-job-id"];
-    if (typeof jobId === "string" && endpoint === "messages") onJob?.(jobId);
-    let lastId: string | undefined;
-    let stream = response.data;
-    for (let attempt = 0; ; attempt++) {
-      try {
-        yield* iterateChatStream(stream, (cursor) => {
-          lastId = cursor;
-        });
-        return;
-      } catch (error) {
-        if (streamSignal.aborted || typeof jobId !== "string" || attempt >= 3) throw error;
-        // Resume only the existing job, not the original message request.
-        const resumed = await apiClient.get<ReadableStream<Uint8Array>>(
-          `${path}/${id}/jobs/${encodeURIComponent(jobId)}/stream`,
-          { ...options, params: lastId ? { after: lastId } : undefined },
-        );
-        stream = resumed.data;
-      }
-    }
+    return consultationResponseSchema.parse(data.data);
   },
 };

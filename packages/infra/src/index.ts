@@ -1,1 +1,1 @@
-export { chatJobService } from "./queue/chat-job.service";
+export { redis, closeRedis } from "./lib/redis";

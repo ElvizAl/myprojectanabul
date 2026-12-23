@@ -26,7 +26,7 @@ services:
     restart: unless-stopped
     expose:
       - "3000"
-    environment: &backend_environment
+    environment:
       NODE_ENV: production
       PORT: "3000"
       DATABASE_URL: ${DATABASE_URL:-postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-anabulcare}}
@@ -37,7 +37,6 @@ services:
       QDRANT_URL: ${QDRANT_URL:-http://qdrant:6333}
       SUMOPOD_BASE_URL: ${SUMOPOD_BASE_URL:-https://api.openai.com/v1}
       SUMOPOD_API_KEY: ${SUMOPOD_API_KEY:-}
-      CHAT_WORKER_CONCURRENCY: ${CHAT_WORKER_CONCURRENCY:-5}
     depends_on:
       postgres:
         condition: service_healthy
@@ -57,16 +56,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
-
-  worker:
-    image: ${API_IMAGE:-ghcr.io/elvizal/myprojectanabul-api:latest}
-    restart: unless-stopped
-    working_dir: /app/packages/worker
-    command: ["node", "--import", "tsx", "src/index.ts"]
-    environment: *backend_environment
-    depends_on:
-      api:
-        condition: service_healthy
 
   postgres:
     image: postgres:17-alpine

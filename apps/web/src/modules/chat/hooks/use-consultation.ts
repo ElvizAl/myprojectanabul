@@ -1,42 +1,17 @@
-import { useMemo, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isAxiosError } from "axios";
 import { toast } from "sonner";
 import { chatApi } from "../api/chat.api";
-import type { ChatInteractionResponse, ChatMessage } from "../types/chat.types";
-import { useChat } from "@anvia/react";
-import { chatStreamEventSchema, type ChatStreamEvent } from "@anvia/shared";
-import { createChatTransport } from "../api/chat-transport";
+import type { ChatInteractionResponse } from "../types/chat.types";
 
 type History = Awaited<ReturnType<typeof chatApi.history>>;
 const emptyHistory: History = { messages: [], pending: null, screening: null };
 
 export function useConsultation(userId: string | undefined) {
-  const [job, setJob] = useState<string | null>(null);
   const [changing, setChanging] = useState(false);
-  const transport = useMemo(
-    () => createChatTransport((...args) => chatApi.stream(...args, setJob)),
-    [],
-  );
   const [activeId, setActiveId] = useState<string | null>(null);
-  const [preparing, setPreparing] = useState(false);
-  const turn = useRef<{
-    receive(event: ChatStreamEvent): void;
-    error?: Error;
-  } | null>(null);
-  const chat = useChat({
-    transport,
-    maxRetainedEvents: 1,
-    onEvent(event) {
-      if (event.type === "data" && event.name === "consultation") {
-        turn.current?.receive(chatStreamEventSchema.parse(event.data));
-      }
-    },
-    onError(error) {
-      if (turn.current) turn.current.error = error;
-    },
-  });
-  const busy = preparing || chat.status === "submitted" || chat.status === "streaming";
+  const [busy, setBusy] = useState(false);
   const running = useRef<AbortController | null>(null);
   const client = useQueryClient();
   const listKey = ["chat", userId, "list"] as const;
@@ -82,10 +57,8 @@ export function useConsultation(userId: string | undefined) {
     if (!userId || changing || running.current) return false;
     const controller = new AbortController();
     running.current = controller;
-    setPreparing(true);
+    setBusy(true);
     let id = activeId;
-    let accepted = false;
-    const assistantId = crypto.randomUUID();
     try {
       if (!id && "message" in input) {
         const created = await chatApi.create(
@@ -101,119 +74,41 @@ export function useConsultation(userId: string | undefined) {
       const key = historyKey(id);
       await client.cancelQueries({ queryKey: key });
       controller.signal.throwIfAborted();
-      const update = (fn: (prev: History) => History) =>
-        client.setQueryData<History>(key, (prev) => fn(prev ?? emptyHistory));
-      const updateAssistant = (fn: (message: ChatMessage) => ChatMessage) =>
-        update((prev) => ({
-          ...prev,
-          messages: prev.messages.map((message) =>
-            message.id === assistantId ? fn(message) : message,
-          ),
-        }));
-      const current: NonNullable<typeof turn.current> = {
-        receive(event) {
-          switch (event.type) {
-            case "run_start":
-              if (accepted) break;
-              accepted = true;
-              update((prev) => ({
-                ...prev,
-                pending: null,
-                messages: [
-                  ...prev.messages,
-                  ...("message" in input
-                    ? [
-                        {
-                          id: crypto.randomUUID(),
-                          role: "user" as const,
-                          text: input.message,
-                          parts: [],
-                        },
-                      ]
-                    : []),
-                  { id: assistantId, role: "assistant", text: "", parts: [] },
-                ],
-              }));
-              break;
-            case "tool_start":
-            case "tool_end":
-              updateAssistant((message) => {
-                const activePart =
-                  event.type === "tool_end"
-                    ? message.parts.find(
-                        (p) =>
-                          p.type === "tool" && p.toolName === event.tool && p.state === "running",
-                      )
-                    : undefined;
-                return {
-                  ...message,
-                  parts: [
-                    ...message.parts.filter((p) => p !== activePart),
-                    {
-                      id: activePart?.id ?? crypto.randomUUID(),
-                      type: "tool",
-                      toolName: event.tool,
-                      state:
-                        event.type === "tool_start"
-                          ? "running"
-                          : event.success === false
-                            ? "error"
-                            : "output-available",
-                    },
-                  ],
-                };
-              });
-              break;
-            case "status":
-            case "guardrail":
-            case "error":
-              if (accepted) updateAssistant((message) => ({ ...message, text: event.message }));
-              else if (event.type === "error") toast.error(event.message);
-              break;
-            case "interaction":
-              update((prev) => ({
-                ...prev,
-                pending: {
-                  id: event.interactionId,
-                  type: "tool-question",
-                  questions: event.questions,
-                  expiresAt: event.expiresAt,
-                },
-              }));
-              break;
-            case "result":
-              updateAssistant((message) => ({
-                ...message,
-                text: event.data.message,
-                result: event.data,
-              }));
-              if (event.data.type !== "TEXT" && event.data.persisted !== false) {
-                update((prev) => ({ ...prev, screening: event.data }));
-              }
-              break;
-            case "run_end":
-              if (event.status === "CANCELLED")
-                updateAssistant((m) => ({ ...m, text: "Jawaban dihentikan." }));
-              if (event.status === "FAILED" || event.status === "CANCELLED") {
-                void client.invalidateQueries({ queryKey: key, refetchType: "none" });
-              }
-              break;
-          }
-        },
-      };
-      turn.current = current;
-      chat.reset();
-      setPreparing(false);
-      await chat.sendMessage(
-        "message" in input
-          ? { text: input.message, metadata: { chatId: id } }
-          : {
-              text: JSON.stringify(input.response),
-              metadata: { chatId: id, interactionId: input.interactionId },
+      const result = await chatApi.submit(id, input, controller.signal);
+      controller.signal.throwIfAborted();
+      client.setQueryData<History>(key, (previous) => {
+        const prev = previous ?? emptyHistory;
+        const messages = [...prev.messages];
+        if ("message" in input)
+          messages.push({ id: crypto.randomUUID(), role: "user", text: input.message, parts: [] });
+        if (result.type === "interaction") {
+          return {
+            ...prev,
+            messages,
+            pending: {
+              id: result.interactionId,
+              type: "tool-question",
+              questions: result.questions,
+              expiresAt: result.expiresAt,
             },
-      );
-      if (current.error) throw current.error;
-      return accepted;
+          };
+        }
+        const data = result.type === "result" ? result.data : undefined;
+        messages.push({
+          id: crypto.randomUUID(),
+          role: "assistant",
+          text: result.type === "error" ? result.message : result.data.message,
+          parts: [],
+          result: data,
+        });
+        return {
+          messages,
+          pending: null,
+          screening:
+            data && data.type !== "TEXT" && data.persisted !== false ? data : prev.screening,
+        };
+      });
+      return true;
     } catch (error) {
       if (!controller.signal.aborted) {
         const unavailable = isAxiosError(error) && error.response?.status === 503;
@@ -223,42 +118,10 @@ export function useConsultation(userId: string | undefined) {
             : "Chat gagal dimuat atau dikirim. Silakan coba lagi.",
         );
       }
-      if (id)
-        void client.invalidateQueries({
-          queryKey: historyKey(id),
-          refetchType: accepted ? "none" : "active",
-        });
-      return accepted;
+      return false;
     } finally {
-      if (id) {
-        client.setQueryData<History>(
-          historyKey(id),
-          (previous) =>
-            previous && {
-              ...previous,
-              messages: previous.messages
-                .filter(
-                  (message) => message.id !== assistantId || message.text || message.parts.length,
-                )
-                .map((message) =>
-                  message.id === assistantId
-                    ? {
-                        ...message,
-                        parts: message.parts.map((part) =>
-                          part.type === "tool" && part.state === "running"
-                            ? { ...part, state: "error" }
-                            : part,
-                        ),
-                      }
-                    : message,
-                ),
-            },
-        );
-      }
-      setJob(null);
-      turn.current = null;
       running.current = null;
-      setPreparing(false);
+      setBusy(false);
       void client.invalidateQueries({ queryKey: listKey });
     }
   }
@@ -281,15 +144,6 @@ export function useConsultation(userId: string | undefined) {
       setChanging(false);
     }
   }
-  async function stop() {
-    if (!activeId || !job) return;
-    setJob(null);
-    try {
-      await chatApi.cancel(activeId, job);
-    } catch {
-      toast.error("Gagal menghentikan jawaban. Periksa status chat.");
-    }
-  }
   return {
     activeId,
     conversations,
@@ -299,6 +153,6 @@ export function useConsultation(userId: string | undefined) {
     run,
     change,
     changing,
-    stop: job ? stop : undefined,
+    stop: busy ? () => running.current?.abort() : undefined,
   };
 }

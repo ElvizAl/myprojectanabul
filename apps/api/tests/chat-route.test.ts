@@ -11,18 +11,19 @@ test("the API reports healthy and protects the consultation routes", async () =>
   const chats = await app.request("/v1/chats", { headers });
   assert.equal(chats.status, 401);
 
-  const stream = await app.request(
-    "/v1/chats/00000000-0000-4000-8000-000000000000/messages/stream",
-    {
-      method: "POST",
-      headers: { ...headers, "content-type": "application/json" },
-      body: JSON.stringify({ message: "ping" }),
-    },
+  const message = await app.request("/v1/chats/00000000-0000-4000-8000-000000000000/messages", {
+    method: "POST",
+    headers: { ...headers, "content-type": "application/json" },
+    body: JSON.stringify({ message: "ping" }),
+  });
+  assert.equal(message.status, 401);
+});
+
+test("chat only exposes direct HTTP routes", () => {
+  const paths = app.routes.map((route) => route.path);
+  assert.ok(paths.includes("/v1/chats/:id/messages"));
+  assert.equal(
+    paths.some((path) => path.includes("/jobs/") || path.endsWith("/stream")),
+    false,
   );
-  assert.equal(stream.status, 401);
-  const cancel = await app.request(
-    "/v1/chats/00000000-0000-4000-8000-000000000000/jobs/test/cancel",
-    { method: "POST", headers },
-  );
-  assert.equal(cancel.status, 401);
 });

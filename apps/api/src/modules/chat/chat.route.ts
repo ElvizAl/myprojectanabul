@@ -1,12 +1,9 @@
 import { Hono } from "hono";
 
-import { getChatProcessor, consultationUnavailable } from "@anvia/infra/queue/processor";
-import { chatJobService } from "@anvia/infra/queue/chat-job.service";
 import {
   answerInteractionSchema,
   chatInteractionParamsSchema,
-  chatJobParamsSchema,
-  chatJobStreamQuerySchema,
+  AppError,
   chatQuerySchema,
   createChatSchema,
   sendMessageSchema,
@@ -17,7 +14,10 @@ import { authenticate } from "../../shared/middlewares/authenticate.middleware";
 import { validate } from "../../shared/middlewares/validate.middleware";
 import type { AuthEnv } from "../../shared/types/auth.type";
 import { success } from "../../shared/utils/response";
-import { createChatSSE } from "../../shared/utils/sse";
+
+function consultationUnavailable(): never {
+  throw new AppError("Layanan konsultasi belum tersedia.", 503);
+}
 
 export const chatRoute = new Hono<AuthEnv>()
   .use("*", authenticate)
@@ -39,38 +39,7 @@ export const chatRoute = new Hono<AuthEnv>()
     "/:id/messages",
     validate("param", idSchema),
     validate("json", sendMessageSchema),
-    async (c) => {
-      const { id } = c.req.valid("param");
-      const { message } = c.req.valid("json");
-      const queued = await chatJobService.enqueueMessage(c.get("user").id, id, message);
-
-      return c.json(
-        success({
-          jobId: queued.jobId,
-          chatId: queued.chatId,
-          kind: queued.kind,
-          status: queued.status,
-        }),
-        202,
-      );
-    },
-  )
-
-  .post(
-    "/:id/messages/stream",
-    validate("param", idSchema),
-    validate("json", sendMessageSchema),
-    async (c) => {
-      const userId = c.get("user").id;
-      const { id } = c.req.valid("param");
-      const { message } = c.req.valid("json");
-      if (!getChatProcessor()) {
-        return createChatSSE(c);
-      }
-      const queued = await chatJobService.enqueueMessage(userId, id, message);
-
-      return createChatSSE(c, { jobId: queued.jobId });
-    },
+    consultationUnavailable,
   )
 
   .get("/:id/interactions/pending", validate("param", idSchema), (c) => c.json(success(null)))
@@ -79,64 +48,5 @@ export const chatRoute = new Hono<AuthEnv>()
     "/:id/interactions/:interactionId",
     validate("param", chatInteractionParamsSchema),
     validate("json", answerInteractionSchema),
-    async (c) => {
-      const { id, interactionId } = c.req.valid("param");
-      const queued = await chatJobService.enqueueInteraction(
-        c.get("user").id,
-        id,
-        interactionId,
-        c.req.valid("json"),
-      );
-
-      return c.json(
-        success({
-          jobId: queued.jobId,
-          chatId: queued.chatId,
-          kind: queued.kind,
-          interactionId: queued.interactionId,
-          status: queued.status,
-        }),
-        202,
-      );
-    },
-  )
-
-  .post(
-    "/:id/interactions/:interactionId/stream",
-    validate("param", chatInteractionParamsSchema),
-    validate("json", answerInteractionSchema),
-    async (c) => {
-      const userId = c.get("user").id;
-      const { id, interactionId } = c.req.valid("param");
-      const input = c.req.valid("json");
-      if (!getChatProcessor()) {
-        return createChatSSE(c);
-      }
-      const queued = await chatJobService.enqueueInteraction(userId, id, interactionId, input);
-
-      return createChatSSE(c, { jobId: queued.jobId });
-    },
-  )
-
-  .post("/:id/jobs/:jobId/cancel", validate("param", chatJobParamsSchema), async (c) => {
-    const { id, jobId } = c.req.valid("param");
-    await chatJobService.cancel(c.get("user").id, id, jobId);
-    return c.json(success(null), 202);
-  })
-  .get("/:id/jobs/:jobId", validate("param", chatJobParamsSchema), async (c) => {
-    const { id, jobId } = c.req.valid("param");
-    const jobStatus = await chatJobService.getJobStatus(c.get("user").id, id, jobId);
-    return c.json(success(jobStatus));
-  })
-
-  .get(
-    "/:id/jobs/:jobId/stream",
-    validate("param", chatJobParamsSchema),
-    validate("query", chatJobStreamQuerySchema),
-    async (c) => {
-      const { id, jobId } = c.req.valid("param");
-      await chatJobService.assertJobAccess(c.get("user").id, id, jobId);
-      const afterId = c.req.header("last-event-id") ?? c.req.valid("query").after;
-      return createChatSSE(c, { jobId, afterId });
-    },
+    consultationUnavailable,
   );
