@@ -1,0 +1,269 @@
+@keyframes anabul-rise {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+@keyframes anabul-pop {
+  from {
+    opacity: 0;
+    scale: 0.91;
+  }
+  70% {
+    scale: 1.025;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes anabul-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes anabul-wave {
+  35% {
+    rotate: -13deg;
+  }
+  70% {
+    rotate: 8deg;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    --ac-ease: cubic-bezier(0.2, 0.78, 0.22, 1);
+  }
+  html:has(.home) {
+    scroll-behavior: smooth;
+  }
+  .hero-copy > * {
+    animation: anabul-rise 500ms var(--ac-ease) backwards;
+  }
+  .hero-copy h1 {
+    animation-delay: 65ms;
+  }
+  .hero-copy p {
+    animation-delay: 120ms;
+  }
+  .hero-copy .hero-actions {
+    animation-delay: 175ms;
+  }
+  .hero-photo img {
+    transform-origin: 50% 100%;
+    translate: calc(var(--aim-x, 0px) * -0.42) 0;
+    transition:
+      translate 420ms ease-out,
+      scale 600ms var(--ac-ease);
+    animation: anabul-rise 600ms var(--ac-ease) backwards;
+  }
+  .hero-heart,
+  .hero-lines {
+    translate: var(--aim-x, 0px) var(--aim-y, 0px);
+    transition:
+      translate 300ms ease-out,
+      scale 350ms var(--ac-ease);
+  }
+  .hero-heart path {
+    stroke-dasharray: 1;
+    animation: anabul-draw 680ms 320ms ease-out backwards;
+  }
+  .hero-lines {
+    animation: anabul-pop 440ms 420ms var(--ac-ease) backwards;
+  }
+  .land-head nav a {
+    position: relative;
+  }
+  .land-head nav a::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -5px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    scale: 0 1;
+    transform-origin: left;
+    transition: scale 200ms var(--ac-ease);
+  }
+  .land-head nav a:is(:hover, :focus-visible)::after {
+    scale: 1;
+  }
+  .land-btn svg,
+  .auth-back svg,
+  .ac-send svg,
+  .home-features span,
+  .home-guide li span,
+  .cats-portrait img,
+  .cats-popup label img,
+  .auth-control > svg {
+    transition:
+      translate 220ms var(--ac-ease),
+      scale 240ms var(--ac-ease),
+      rotate 240ms var(--ac-ease),
+      color 180ms;
+  }
+  .land-btn:is(:hover, :focus-visible) svg {
+    translate: 3px 0;
+  }
+  .hero-actions .land-btn:is(:hover, :focus-visible) svg {
+    translate: 2px -2px;
+  }
+  .auth-back:is(:hover, :focus-visible) svg {
+    translate: -3px 0;
+  }
+  .demo-messages p {
+    animation: anabul-rise 300ms var(--ac-ease) backwards;
+  }
+  .demo-messages p + p {
+    animation-delay: 130ms;
+  }
+  .demo-options button,
+  .cats-switch .cats-choice,
+  .ac .ac-ideas button,
+  .auth-shell .auth-submit,
+  .cats-page button.cats-action {
+    transition:
+      background-color 180ms,
+      color 180ms,
+      border-color 180ms,
+      translate 180ms var(--ac-ease),
+      scale 150ms var(--ac-ease),
+      box-shadow 180ms;
+  }
+  .demo-options button[aria-pressed="true"],
+  .cats-choice[aria-pressed="true"] svg {
+    animation: anabul-pop 280ms var(--ac-ease);
+  }
+  .home-faq details[open] p,
+  .ac-picker[open] > div,
+  .ac dialog[open] {
+    animation: anabul-rise 220ms var(--ac-ease);
+  }
+  @supports (interpolate-size: allow-keywords) {
+    .home-faq details {
+      interpolate-size: allow-keywords;
+    }
+    .home-faq details::details-content {
+      block-size: 0;
+      overflow: clip;
+      transition:
+        block-size 250ms var(--ac-ease),
+        content-visibility 250ms allow-discrete;
+    }
+    .home-faq details[open]::details-content {
+      block-size: auto;
+    }
+  }
+  .auth-content,
+  .cats-heading,
+  .cats-welcome,
+  .cats-profile,
+  .ac-empty h2,
+  .ac-empty .ac-compose {
+    animation: anabul-rise 340ms var(--ac-ease) backwards;
+  }
+  .auth-control input {
+    transition:
+      box-shadow 180ms,
+      border-color 180ms;
+  }
+  .auth-control:focus-within > svg {
+    scale: 1.1;
+  }
+  .auth-field p,
+  .ac-log article:last-child {
+    animation: anabul-rise 200ms var(--ac-ease);
+  }
+  .cats-portrait,
+  .ac-art {
+    animation: anabul-pop 390ms var(--ac-ease) backwards;
+  }
+  .cats-shade,
+  .cats-popup {
+    transition:
+      opacity 170ms ease-out,
+      scale 220ms var(--ac-ease);
+  }
+  :is(.cats-popup, .cats-shade):is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+  .cats-popup:is([data-starting-style], [data-ending-style]) {
+    scale: 0.96;
+  }
+  .cats-popup input[type="radio"]:checked + span {
+    animation: anabul-pop 260ms var(--ac-ease);
+  }
+  .ac-ideas button {
+    animation: anabul-rise 300ms 80ms var(--ac-ease) backwards;
+  }
+  .ac-ideas button:nth-child(2) {
+    animation-delay: 140ms;
+  }
+  .ac-ideas button:nth-child(3) {
+    animation-delay: 200ms;
+  }
+  .ac .ac-send {
+    transition:
+      scale 160ms,
+      background-color 180ms,
+      opacity 180ms;
+  }
+  :is(
+      .land-btn,
+      .auth-submit,
+      .cats-action,
+      .cats-choice,
+      .ac-send,
+      .ac-ideas button,
+      .demo-options button
+    ):not(:disabled):active {
+    scale: 0.96;
+    transition-duration: 85ms;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .home-hero:hover .hero-photo img {
+    scale: 1.018;
+  }
+  .home-hero:hover .hero-heart {
+    scale: 1.1;
+  }
+  .land-logo:hover > span,
+  .auth-brand:hover > span,
+  .hero-label:hover svg {
+    animation: anabul-wave 420ms ease-out;
+  }
+  .home-features > div:hover span,
+  .home-guide li:hover span {
+    scale: 1.1;
+    rotate: -6deg;
+  }
+  .cats-portrait:hover img,
+  .cats-popup label:hover img {
+    scale: 1.065;
+  }
+  :is(
+      .demo-options button,
+      .cats-choice,
+      .ac-ideas button,
+      .cats-action,
+      .auth-submit
+    ):enabled:hover {
+    translate: 0 -2px;
+  }
+  .ac-send:enabled:hover svg {
+    translate: 0 -2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-faq details summary svg,
+  .land-head .land-btn,
+  .home .land-btn {
+    transition: none;
+    transform: none;
+  }
+}

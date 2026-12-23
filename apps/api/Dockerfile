@@ -18,15 +18,13 @@ COPY packages/db/package.json packages/db/
 COPY packages/env/package.json packages/env/
 COPY packages/shared/package.json packages/shared/
 COPY packages/ui/package.json packages/ui/
-COPY packages/worker/package.json packages/worker/
 
-RUN pnpm install --frozen-lockfile --filter @anvia/api... --filter @anvia/worker... --filter @anvia/db...
+RUN pnpm install --frozen-lockfile --filter @anvia/api... --filter @anvia/db...
 
 COPY packages/db packages/db
 COPY packages/env packages/env
 COPY packages/shared packages/shared
 COPY packages/infra packages/infra
-COPY packages/worker packages/worker
 COPY apps/api apps/api
 
 RUN pnpm --filter @anvia/db exec prisma generate \

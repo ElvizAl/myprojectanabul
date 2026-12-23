@@ -11,23 +11,16 @@ const attachSafeErrorListener = (client: Redis) => {
   });
 };
 
-export const createRedisConnection = (options: { blocking?: boolean } = {}) => {
-  const client = new Redis(env.REDIS_URL, {
-    maxRetriesPerRequest: options.blocking ? null : 3,
-    enableReadyCheck: false,
-    lazyConnect: true,
-    connectTimeout: 5_000,
-  });
+export const redis = new Redis(env.REDIS_URL, {
+  maxRetriesPerRequest: 3,
+  enableReadyCheck: false,
+  lazyConnect: true,
+  connectTimeout: 5_000,
+});
 
-  attachSafeErrorListener(client);
-  return client;
-};
-
-export const createBlockingRedisConnection = () => createRedisConnection({ blocking: true });
-
-export const redis = createRedisConnection({ blocking: false });
-
-export const closeRedisClient = async (client: Redis) => {
+attachSafeErrorListener(redis);
+export const closeRedis = async () => {
+  const client = redis;
   if (client.status === "wait" || client.status === "end") {
     return;
   }
@@ -38,5 +31,3 @@ export const closeRedisClient = async (client: Redis) => {
     client.disconnect();
   }
 };
-
-export const closeRedis = () => closeRedisClient(redis);

@@ -1,4 +1,3 @@
-import { closeChatQueue } from "@anvia/infra/queue/chat.queue";
 import { closeRedis } from "@anvia/infra/lib/redis";
 import { prisma } from "@anvia/db";
 import { env } from "@anvia/env";
@@ -21,7 +20,7 @@ const shutdown = async () => {
   await new Promise<void>((resolve) => {
     server.close(() => resolve());
   });
-  await Promise.allSettled([closeChatQueue(), closeRedis(), prisma.$disconnect()]);
+  await Promise.allSettled([closeRedis(), prisma.$disconnect()]);
 };
 
 process.once("SIGINT", () => {

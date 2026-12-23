@@ -24,8 +24,8 @@ export function CatFormDialog({ cat, onClose, onSave }: Props) {
       }}
     >
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-[#103326]/35 backdrop-blur-sm" />
-        <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border border-[#e1e5d9] bg-[#ffffff] p-6 text-[#193e30] shadow-xl outline-none sm:p-8">
+        <Dialog.Backdrop className="cats-shade fixed inset-0 z-50 bg-[#103326]/35 backdrop-blur-sm" />
+        <Dialog.Popup className="cats-popup fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border border-[#e1e5d9] bg-[#ffffff] p-6 text-[#193e30] shadow-xl outline-none sm:p-8">
           <div className="mb-6 pr-10">
             <Dialog.Title className="font-heading text-2xl font-semibold">
               {cat ? "Perbarui profil" : "Kenalkan kucingmu"}

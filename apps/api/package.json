@@ -9,9 +9,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@anvia/infra": "workspace:*",
     "@anvia/db": "workspace:*",
     "@anvia/env": "workspace:*",
+    "@anvia/infra": "workspace:*",
     "@anvia/shared": "workspace:*",
     "@hono/node-server": "^2.1.5",
     "@hono/zod-validator": "^0.9.1",

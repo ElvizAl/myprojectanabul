@@ -14,7 +14,6 @@ export const envSchema = z.object({
   REFRESH_TOKEN_EXPIRES_IN: z.coerce.number().int().positive().default(604800),
   REDIS_URL: z.url({ protocol: /^rediss?$/ }).default("redis://localhost:6379"),
   QDRANT_URL: z.url().default("http://localhost:6333"),
-  CHAT_WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(50).default(5),
   SUMOPOD_API_KEY: optionalSecret,
   SUMOPOD_BASE_URL: z.url().default("https://api.openai.com/v1"),
 });

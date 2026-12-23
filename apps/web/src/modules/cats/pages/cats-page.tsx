@@ -148,9 +148,8 @@ function CatProfiles({ userId }: { userId: string }) {
       )}
       {list.isSuccess &&
         (profil ? (
-          <div className="cats-profile">
+          <div key={profil.id} className="cats-profile">
             <CatProfileCard
-              key={profil.id}
               cat={profil}
               photoDisabled={Boolean(form) || deleting || confirmDelete}
             />

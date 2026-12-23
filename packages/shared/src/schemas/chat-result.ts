@@ -34,38 +34,7 @@ export const publicResultDataSchema = agentResponseSchema.extend({
   source: z.enum(["EMERGENCY_RULE", "AGENT_ESCALATION"]).optional(),
 });
 
-export const streamStatusSchema = z.enum([
-  "COMPLETED",
-  "WAITING_FOR_USER",
-  "EMERGENCY",
-  "BLOCKED",
-  "CANCELLED",
-  "FAILED",
-]);
-
-export const chatStreamEventSchema = z.discriminatedUnion("type", [
-  z.strictObject({
-    type: z.literal("run_start"),
-  }),
-  z.strictObject({
-    type: z.literal("status"),
-    message: z.string().min(1),
-  }),
-  z.strictObject({
-    type: z.literal("tool_start"),
-    tool: z.string().min(1),
-    message: z.string().min(1),
-  }),
-  z.strictObject({
-    type: z.literal("tool_end"),
-    tool: z.string().min(1),
-    message: z.string().min(1),
-    success: z.boolean().optional(),
-  }),
-  z.strictObject({
-    type: z.literal("guardrail"),
-    message: z.string().min(1),
-  }),
+export const consultationResponseSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("interaction"),
     interactionId: z.string().min(1),
@@ -81,21 +50,7 @@ export const chatStreamEventSchema = z.discriminatedUnion("type", [
     code: z.string().min(1),
     message: z.string().min(1),
   }),
-  z.strictObject({
-    type: z.literal("run_end"),
-    status: streamStatusSchema,
-  }),
 ]);
-
 export type PublicQuestion = z.infer<typeof publicQuestionSchema>;
 export type PublicReference = z.infer<typeof publicReferenceSchema>;
 export type PublicResultData = z.infer<typeof publicResultDataSchema>;
-export type StreamStatus = z.infer<typeof streamStatusSchema>;
-export type ChatStreamEvent = z.infer<typeof chatStreamEventSchema>;
-
-export type StreamEmitter = (event: ChatStreamEvent) => Promise<void>;
-
-export type RunOptions = {
-  signal?: AbortSignal;
-  emit?: StreamEmitter;
-};

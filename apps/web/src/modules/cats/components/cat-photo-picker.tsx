@@ -33,8 +33,8 @@ export function CatPhotoPicker({
         {photoId ? "Ganti foto" : "Pilih foto"}
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 z-50 bg-[#103326]/35 backdrop-blur-sm" />
-        <Dialog.Popup className="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border border-[#e1e5d9] bg-[#ffffff] p-5 text-[#193e30] shadow-xl outline-none sm:p-6">
+        <Dialog.Backdrop className="cats-shade fixed inset-0 z-50 bg-[#103326]/35 backdrop-blur-sm" />
+        <Dialog.Popup className="cats-popup fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-3xl border border-[#e1e5d9] bg-[#ffffff] p-5 text-[#193e30] shadow-xl outline-none sm:p-6">
           <Dialog.Title className="font-heading text-xl font-semibold break-words">
             Pilih foto untuk {catName}
           </Dialog.Title>

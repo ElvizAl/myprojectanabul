@@ -14,7 +14,6 @@ COPY packages/db/package.json packages/db/
 COPY packages/env/package.json packages/env/
 COPY packages/shared/package.json packages/shared/
 COPY packages/ui/package.json packages/ui/
-COPY packages/worker/package.json packages/worker/
 
 RUN pnpm install --frozen-lockfile --filter @anvia/web...
 

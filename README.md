@@ -1,6 +1,6 @@
 # AnabulCare
 
-Monorepo untuk aplikasi web, API, dan worker konsultasi kucing.
+Monorepo untuk aplikasi web dan API konsultasi kucing.
 
 ## Tech stack
 
@@ -9,8 +9,7 @@ Monorepo untuk aplikasi web, API, dan worker konsultasi kucing.
 | Monorepo          | pnpm workspaces                                    |
 | `apps/api`        | Hono, Zod, `@hono/zod-validator`                   |
 | `apps/web`        | React, Vite, Tailwind CSS, TanStack Router         |
-| `packages/infra`  | Qdrant, embedding, Redis, BullMQ                   |
-| `packages/worker` | Worker BullMQ untuk konsultasi                     |
+| `packages/infra`  | Qdrant, embedding, Redis                           |
 | `packages/db`     | Prisma ORM v7, PostgreSQL (`@prisma/adapter-pg`)   |
 | `packages/env`    | Zod server environment validation (`@anvia/env`)   |
 | `packages/shared` | Shared Zod schemas & types (`@anvia/shared`)       |
@@ -25,10 +24,9 @@ anvia-monorepo/
 │   ├── api/                  Backend (Hono) — http://localhost:3000
 │   └── web/                  Frontend (React + Vite) — http://localhost:5173
 ├── packages/
-│   ├── infra/                Dataset, Qdrant, antrean, dan SSE
+│   ├── infra/                Dataset, Qdrant, dan Redis
 │   │   └── src/
 │   │       └── index.ts      Entry point paket
-│   ├── worker/               Worker BullMQ (src/index.ts)
 │   ├── db/                   Database package (`@anvia/db`, Prisma ORM v7 + PostgreSQL)
 │   │   ├── prisma/
 │   │   │   └── schema.prisma Prisma schema
@@ -71,25 +69,22 @@ Prisma menyimpan akun, sesi, percobaan login, refresh token, dan profil kucing. 
 
 ## Infrastruktur konsultasi
 
-Mesin konsultasi sudah dihapus. Riwayat chat dan skrining tidak lagi tersedia di API. Pesan baru ditolak sebelum masuk antrean. API mengembalikan HTTP 503 atau event SSE SERVICE_UNAVAILABLE sampai pemroses baru terpasang di packages/infra/src/queue/processor.ts.
+Mesin konsultasi sudah dihapus. Riwayat chat dan skrining tidak lagi tersedia di API. API konsultasi mengembalikan HTTP 503 selama mesin AI belum tersedia.
 
 Gunakan SUMOPOD_API_KEY dan SUMOPOD_BASE_URL untuk embedding. Jalankan ingest hanya untuk mengisi koleksi Qdrant.
 
 ```sh
 pnpm knowledge:ingest
 pnpm knowledge:search "perawatan harian kucing"
-pnpm worker
 ```
 
-Jalankan `pnpm worker` dari root. Worker menunggu tanpa mengambil job selama pemroses konsultasi belum tersedia.
-
-| API              | Kegunaan                                      |
-| ---------------- | --------------------------------------------- |
-| `/v1/auth`       | Akun dan sesi                                 |
-| `/v1/cats`       | Profil kucing                                 |
-| `/v1/chats`      | Status job dan SSE, konsultasi belum tersedia |
-| `/v1/screenings` | Daftar kosong untuk kompatibilitas UI         |
-| `/v1/users`      | Administrasi pengguna dengan role `ADMIN`     |
+| API              | Kegunaan                                  |
+| ---------------- | ----------------------------------------- |
+| `/v1/auth`       | Akun dan sesi                             |
+| `/v1/cats`       | Profil kucing                             |
+| `/v1/chats`      | Konsultasi belum tersedia                 |
+| `/v1/screenings` | Daftar kosong untuk kompatibilitas UI     |
+| `/v1/users`      | Administrasi pengguna dengan role `ADMIN` |
 
 ## Scripts
 

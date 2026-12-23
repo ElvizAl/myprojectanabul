@@ -120,7 +120,7 @@ jobs:
           git fetch origin main
           git reset --hard "$DEPLOY_SHA"
 
-          docker compose -f compose.prod.yaml pull api web worker
+          docker compose -f compose.prod.yaml pull api web
           docker compose -f compose.prod.yaml up -d --wait postgres redis qdrant
 
           if [ -d packages/db/prisma/migrations ] && [ -n "$(ls -A packages/db/prisma/migrations 2>/dev/null)" ]; then
@@ -130,7 +130,7 @@ jobs:
           echo "Applying production containers for $DEPLOY_SHA"
           docker compose -f compose.prod.yaml up -d --no-build --remove-orphans --wait
 
-          for service in api worker web; do
+          for service in api web; do
             container_id=$(docker compose -f compose.prod.yaml ps -q "$service")
             expected_ref="$API_IMAGE"
             if [ "$service" = web ]; then expected_ref="$WEB_IMAGE"; fi
