@@ -1,4 +1,3 @@
-import { closeRedis } from "@anvia/infra/lib/redis";
 import { prisma } from "@anvia/db";
 import { env } from "@anvia/env";
 import { serve } from "@hono/node-server";
@@ -20,7 +19,7 @@ const shutdown = async () => {
   await new Promise<void>((resolve) => {
     server.close(() => resolve());
   });
-  await Promise.allSettled([closeRedis(), prisma.$disconnect()]);
+  await prisma.$disconnect();
 };
 
 process.once("SIGINT", () => {

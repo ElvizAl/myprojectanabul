@@ -71,7 +71,9 @@ Prisma menyimpan akun, sesi, percobaan login, refresh token, dan profil kucing. 
 
 Mesin konsultasi sudah dihapus. Riwayat chat dan skrining tidak lagi tersedia di API. API konsultasi mengembalikan HTTP 503 selama mesin AI belum tersedia.
 
-Gunakan SUMOPOD_API_KEY dan SUMOPOD_BASE_URL untuk embedding. Jalankan ingest hanya untuk mengisi koleksi Qdrant.
+Untuk chat, atur `LLM_BASE_URL`, `LLM_API_KEY`, dan `LLM_MODEL` sesuai provider yang kompatibel dengan OpenAI. Impor `model` dari `@anvia/infra/lib/llm` di server.
+
+`SUMOPOD_API_KEY` dan `SUMOPOD_BASE_URL` khusus untuk embedding. Jalankan ingest hanya untuk mengisi koleksi Qdrant.
 
 ```sh
 pnpm knowledge:ingest

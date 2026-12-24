@@ -15,7 +15,13 @@ export const envSchema = z.object({
   REDIS_URL: z.url({ protocol: /^rediss?$/ }).default("redis://localhost:6379"),
   QDRANT_URL: z.url().default("http://localhost:6333"),
   SUMOPOD_API_KEY: optionalSecret,
-  SUMOPOD_BASE_URL: z.url().default("https://api.openai.com/v1"),
+  SUMOPOD_BASE_URL: z.url().default("https://ai.sumopod.com/v1"),
+  LLM_BASE_URL: z.preprocess(
+    (value) => (value === "" ? undefined : value),
+    z.url({ protocol: /^https?$/ }).optional(),
+  ),
+  LLM_API_KEY: optionalSecret,
+  LLM_MODEL: z.string().trim().min(1).default("deepseek-v4.1-flash-1017"),
 });
 
 export type Env = z.infer<typeof envSchema>;

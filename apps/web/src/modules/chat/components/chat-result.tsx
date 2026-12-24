@@ -1,4 +1,4 @@
-import type { PublicResultData } from "@anvia/shared";
+import type { PublicResultData } from "../api/consultation-response";
 import { CircleAlert, BookOpen, ArrowUpRight, Globe } from "lucide-react";
 
 const urgencyLabels = {

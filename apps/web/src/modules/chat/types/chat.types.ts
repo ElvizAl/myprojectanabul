@@ -1,4 +1,4 @@
-import type { PublicResultData } from "@anvia/shared";
+import type { PublicResultData } from "../api/consultation-response";
 
 export type ChatConversation = {
   id: string;

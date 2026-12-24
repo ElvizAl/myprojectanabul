@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { consultationResponseSchema } from "@anvia/shared";
+import { consultationResponseSchema } from "../src/modules/chat/api/consultation-response";
 
 test("chat expects a direct reply, follow-up or error", () => {
   const form = {

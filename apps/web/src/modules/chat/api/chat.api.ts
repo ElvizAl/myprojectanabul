@@ -1,8 +1,4 @@
-import {
-  consultationResponseSchema,
-  publicResultDataSchema,
-  type CreateChatInput,
-} from "@anvia/shared";
+import { consultationResponseSchema, publicResultDataSchema } from "./consultation-response";
 import { isAxiosError } from "axios";
 import { apiClient } from "@/shared/lib/api-client";
 import type { ChatConversation, ChatInteractionRequest, ChatMessage } from "../types/chat.types";
@@ -32,7 +28,7 @@ export const chatApi = {
     return [...rows.values()];
   },
 
-  async create(input: CreateChatInput, signal: AbortSignal) {
+  async create(input: { catId?: string; title?: string }, signal: AbortSignal) {
     const { data } = await apiClient.post<Success<ChatRow>>(path, input, { signal });
     return conversation(data.data);
   },
