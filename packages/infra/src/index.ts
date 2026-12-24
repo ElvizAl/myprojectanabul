@@ -1,1 +1,2 @@
-export { redis, closeRedis } from "./lib/redis";
+export { ragConfig } from "./config/rag";
+export { searchDiseases } from "./rag/retrieval";

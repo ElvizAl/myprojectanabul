@@ -1,19 +1,15 @@
 import { Hono } from "hono";
 
-import {
-  answerInteractionSchema,
-  chatInteractionParamsSchema,
-  AppError,
-  chatQuerySchema,
-  createChatSchema,
-  sendMessageSchema,
-  updateChatSchema,
-} from "@anvia/shared";
-import { idSchema } from "@anvia/shared";
+import { z } from "zod";
+import { AppError, idSchema, paginationSchema } from "@anvia/shared";
 import { authenticate } from "../../shared/middlewares/authenticate.middleware";
 import { validate } from "../../shared/middlewares/validate.middleware";
 import type { AuthEnv } from "../../shared/types/auth.type";
 import { success } from "../../shared/utils/response";
+
+const chatQuerySchema = paginationSchema.extend({
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
 
 function consultationUnavailable(): never {
   throw new AppError("Layanan konsultasi belum tersedia.", 503);
@@ -27,26 +23,11 @@ export const chatRoute = new Hono<AuthEnv>()
     const { page, limit } = c.req.valid("query");
     return c.json(success({ items: [], meta: { page, limit, total: 0, totalPages: 0 } }));
   })
-  .post("/", validate("json", createChatSchema), () => consultationUnavailable())
+  .post("/", consultationUnavailable)
   .get("/:id", validate("param", idSchema), (c) => c.notFound())
-  .patch("/:id", validate("param", idSchema), validate("json", updateChatSchema), () =>
-    consultationUnavailable(),
-  )
-  .delete("/:id", validate("param", idSchema), () => consultationUnavailable())
+  .patch("/:id", validate("param", idSchema), consultationUnavailable)
+  .delete("/:id", validate("param", idSchema), consultationUnavailable)
   .get("/:id/messages", validate("param", idSchema), (c) => c.notFound())
-
-  .post(
-    "/:id/messages",
-    validate("param", idSchema),
-    validate("json", sendMessageSchema),
-    consultationUnavailable,
-  )
-
+  .post("/:id/messages", validate("param", idSchema), consultationUnavailable)
   .get("/:id/interactions/pending", validate("param", idSchema), (c) => c.json(success(null)))
-
-  .post(
-    "/:id/interactions/:interactionId",
-    validate("param", chatInteractionParamsSchema),
-    validate("json", answerInteractionSchema),
-    consultationUnavailable,
-  );
+  .post("/:id/interactions/:interactionId", validate("param", idSchema), consultationUnavailable);
