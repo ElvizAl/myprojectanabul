@@ -14,7 +14,8 @@ try {
     results.map((result) => ({
       id: result.id,
       disease: result.document.name,
-      score: result.score.toFixed(4),
+      match: result.matchType,
+      score: result.score?.toFixed(4) ?? "-",
     })),
   );
 } finally {

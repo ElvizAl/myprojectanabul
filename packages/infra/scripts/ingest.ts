@@ -1,10 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { embedDocuments } from "@anvia/core/embeddings";
 
-import { getEmbeddingModel } from "../src/lib/embedding";
+import { embeddingModel } from "../src/lib/embedding";
 import { diseaseStore, qdrant } from "../src/lib/qdrant";
 
 import { diseaseDatasetSchema, type Disease } from "../src/rag/disease.schema";
+import { aliasMetadata } from "../src/rag/disease-aliases";
 
 function buildEmbeddingText(disease: Disease) {
   return [
@@ -31,7 +32,7 @@ async function main() {
   console.log("Collection ready");
 
   const { documents } = await embedDocuments({
-    model: getEmbeddingModel(),
+    model: embeddingModel,
 
     documents: diseases,
 
@@ -43,6 +44,7 @@ async function main() {
       diseaseId: disease.id,
       name: disease.name,
       slug: disease.slug,
+      ...aliasMetadata(disease),
       knowledgeVersion: disease.knowledgeVersion,
     }),
   });
